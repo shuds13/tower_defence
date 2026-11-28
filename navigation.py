@@ -70,11 +70,22 @@ def play_button(window, window_size, game):
     return replay_button, maps_button, restart_round
 
 
-def start_level_button(window, window_size):
+def start_level_button(window, window_size, playing=False):
+    """Play button between rounds; during a round it shows pause, or play again while paused."""
     border_color = (0, 0, 0)
     bw = 2  # Width of the border, change as needed
     pygame.draw.rect(window, border_color, (window_size[0] - 125 - bw,window_size[1] - 100 - bw, 50 + 2 * bw, 50 + 2 * bw))
-    return draw_button(window, "Go", (window_size[0] - 125, window_size[1] - 100), (50, 50), (0,200,20))
+    rect = draw_button(window, "", (window_size[0] - 125, window_size[1] - 100), (50, 50), (0,200,20))
+    cx, cy = rect.center
+    white = (255, 255, 255)
+    if playing:
+        # Pause: two bars
+        pygame.draw.rect(window, white, (cx - 11, cy - 13, 8, 26))
+        pygame.draw.rect(window, white, (cx + 3, cy - 13, 8, 26))
+    else:
+        # Play: triangle pointing right
+        pygame.draw.polygon(window, white, [(cx - 10, cy - 14), (cx - 10, cy + 14), (cx + 13, cy)])
+    return rect
 
 
 def draw_surge_button(surface, burger, inset):

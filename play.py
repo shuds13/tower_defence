@@ -121,6 +121,7 @@ def select_map():
 
 play_again_button = None  # To store the button rectangle
 start_level_button = None  # To store the button rectangle
+paused = False  # round paused with the play/pause button
 vanishing = []  # obstacles being cleared: [image, rect, frames left]
 vanish_frames = 45
 restart_round_button = None
@@ -212,7 +213,7 @@ while game.running:
 
             if surge_button and surge_button.collidepoint(mouse_pos):
                 burger = manual_surge_burger()
-                if game.active and burger is not None and burger.surge_ready():
+                if game.active and not paused and burger is not None and burger.surge_ready():
                     burger.start_surge()
                 continue
 
@@ -239,12 +240,15 @@ while game.running:
                 opts_maps = False
                 continue
             else:
-                # If GO button is clicked then start level
-                if not game.active and start_level_button:
-                    if nav.is_click_inside_rect(mouse_pos, start_level_button):
+                # Play button starts the level, then pauses and resumes it
+                if start_level_button and nav.is_click_inside_rect(mouse_pos, start_level_button):
+                    if game.active:
+                        paused = not paused
+                    else:
                         game.active = True
-                        start_level_button = None
-                        continue
+                        paused = False
+                    continue
+                if not game.active:
                     if hint_button and nav.is_click_inside_rect(mouse_pos, hint_button):
                         hint_button = None
                         game.shown_hint = True
@@ -314,6 +318,9 @@ while game.running:
     if not game.running:
         break
 
+    if not game.active:
+        paused = False
+
     if game.game_over:
         pygame.display.flip()  # Update the full display Surface to the screen
         # restart_timer -= 1
@@ -336,7 +343,8 @@ while game.running:
         if best_totem is not None:
             best_totem.boost(tower)
 
-    if game.active:
+    stepping = game.active and not paused  # advance the round this frame
+    if stepping:
         # Spawn a new enemy at intervals if the max number has not been reached
         if not game.level.done():
             game.enemy_spawn_timer += 1
@@ -440,7 +448,7 @@ while game.running:
     gmap.paint_over_path(window)
 
     for tower in game.towers:
-        if game.active:
+        if stepping and game.active:
             hits, spawn_proj = tower.update(game.enemies, gmap)
             if spawn_proj:
                 projectile = tower.get_projectile()
@@ -452,14 +460,14 @@ while game.running:
             tower.draw(window, game.enemies, game.active)
         tower.highlight = False
 
-    if game.active:
+    if stepping and game.active:
         # projecitles will be game.projecitles of course
         for projectile in projectiles:
             # not spawning from projectiles right now - could be used for richochet/cluster bombs...
             hits, _ = projectile.update(game.enemies, gmap, window)
             game.process_hits(hits)
 
-    if game.active:
+    if stepping and game.active:
         for enemy in game.enemies:
             if enemy.health <= 0 and enemy.spawn_on_die:
                 #enemy.spawn_func(path, game.enemies)  # to do with multiple path -
@@ -602,12 +610,12 @@ while game.running:
         play_again_button, maps_button, restart_round_button = nav.play_button(
             window, window_size, game
         )
+        start_level_button = None
     else:
         play_again_button = None
         maps_button = None
         restart_round_button = None
-        if not game.active:
-            start_level_button = nav.start_level_button(window, window_size)
+        start_level_button = nav.start_level_button(window, window_size, game.active and not paused)
 
     pygame.display.flip()  # Update the full display Surface to the screen
     clock.tick(nav.frames_per_second)  # Maintain 60 frames per second
