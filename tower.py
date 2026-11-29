@@ -544,10 +544,11 @@ class Burger(Tower):
     max_level = 5
     crown_levels = (5,)  # Burger King needs the map's crown
 
-    # Level 5 surge: ring of fire, red eyes and double damage for a short time
-    surge_frames = 240  # how long a surge lasts (4 seconds at normal speed)
+    # Surge from level 3: ring of fire and double damage for a short time (red eyes at level 5)
+    surge_level = 3
+    surge_frames_by_level = {3: 60, 4: 120, 5: 240}  # how long a surge lasts (60 frames is 1 second at normal speed)
     surge_cooldown_frames = 480  # wait after a surge ends before the next can start (8 seconds)
-    surge_min_value = 50  # surge when enemies in range add up to this much health (including what they spawn)
+    surge_min_value_by_level = {3: 20, 4: 30, 5: 50}  # surge when enemies in range add up to this much health (including what they spawn)
     surge_timer = 0  # frames of surge left (class defaults also cover older saves)
     surge_cooldown = 0
     surge_mode = "auto"  # "auto" surges by itself; "manual" waits for the surge button
@@ -681,11 +682,11 @@ class Burger(Tower):
         return self.level >= 5 and self.surge_timer == 0 and self.surge_cooldown == 0
 
     def start_surge(self):
-        self.surge_timer = self.__class__.surge_frames
+        self.surge_timer = self.__class__.surge_frames_by_level[self.level]
         sounds.play('fireball')
 
     def update(self, enemies, gmap):
-        if self.level >= 5:
+        if self.level >= self.__class__.surge_level:
             self._update_surge(enemies, gmap)
         return super().update(enemies, gmap)
 
@@ -698,25 +699,27 @@ class Burger(Tower):
         if self.surge_cooldown > 0:
             self.surge_cooldown -= 1
             return
-        if self.surge_mode == "manual":
-            return  # waits for the surge button
+        if self.surge_mode == "manual" and self.level >= 5:
+            return  # waits for the surge button (manual surge is only for level 5)
         strength = sum(enemy.value for enemy in enemies if self.can_target(enemy, gmap))
-        if strength >= self.__class__.surge_min_value:
+        if strength >= self.__class__.surge_min_value_by_level[self.level]:
             self.start_surge()
 
     def _draw_ring_of_fire(self, window):
         cx, cy = self.position
-        glow = pygame.Surface((120, 120), pygame.SRCALPHA)
-        pygame.draw.circle(glow, (255, 120, 0, 70), (60, 60), 50)
+        scale = self.image.get_width() / 90  # sized for the level 5 image
+        glow_r = round(50 * scale)
+        glow = pygame.Surface((2 * glow_r + 20, 2 * glow_r + 20), pygame.SRCALPHA)
+        pygame.draw.circle(glow, (255, 120, 0, 70), (glow_r + 10, glow_r + 10), glow_r)
         window.blit(glow, glow.get_rect(center=(cx, cy)))
         flames = 18
         for i in range(flames):
             angle = 2 * math.pi * i / flames + random.uniform(-0.1, 0.1)
             ux, uy = math.cos(angle), math.sin(angle)
             px, py = -uy, ux  # across the flame
-            base = 38
-            length = random.uniform(8, 18)
-            half = random.uniform(4, 6)
+            base = 38 * scale
+            length = random.uniform(8, 18) * scale
+            half = random.uniform(4, 6) * scale
             b = (cx + ux * base, cy + uy * base)
             tip = (cx + ux * (base + length), cy + uy * (base + length))
             colour = random.choice(((255, 60, 0), (255, 140, 0), (255, 210, 40)))
@@ -733,12 +736,12 @@ class Burger(Tower):
 
     def draw(self, window, enemies=None, active=False):
         """Dont rotate burger"""
-        surging = self.level >= 5 and self.surge_timer > 0
+        surging = self.level >= self.__class__.surge_level and self.surge_timer > 0
         if surging:
             self._draw_ring_of_fire(window)
         new_rect = self.image.get_rect(center=self.image.get_rect(center=self.position).center)
         self.general_draw(window, self.image, new_rect)
-        if surging:
+        if surging and self.level >= 5:
             self._draw_red_eyes(window)
 
     def find_target(self, enemies, gmap):
