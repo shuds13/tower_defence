@@ -135,6 +135,7 @@ def line_intersects_rect(p1, p2, rect):
 
 class Tower:
 
+    animating = True  # False while the game is paused: drawing then leaves animations where they are
     price = 0
     name = 'Tower'
     image = None
@@ -897,7 +898,7 @@ class Wizard(Tower):
         pygame.draw.circle(cloud, (c1, c2, c3, c_alpha), (radius, radius), radius)
         cloud_rect = cloud.get_rect(center=self.position)
         window.blit(cloud, cloud_rect)
-        if self.viz_persist > 0:
+        if self.viz_persist > 0 and self.animating:
             self.viz_persist -= 1
 
     def get_staff_pos(self):
@@ -1272,7 +1273,7 @@ class GlueGunner(Tower):
                 surface, (ox, oy) = cloud
                 cx, cy = getattr(self, 'smother_cloud_centre', (tx, ty))
                 window.blit(surface, (int(cx - ox), int(cy - oy)))
-        if self.viz_persist > 0:
+        if self.viz_persist > 0 and self.animating:
             self.viz_persist -= 1
 
     # TODO - work out how more than one lev 4 toxic glue gunner combine - can they both attack
@@ -1603,7 +1604,7 @@ class Cannon(Tower):
 
     def show_viz_persist(self, window):
         self._animate_nozzle(window)
-        if self.viz_persist > 0:
+        if self.viz_persist > 0 and self.animating:
             self.viz_persist -= 1
 
     def _animate_nozzle(self, window):
@@ -1945,8 +1946,9 @@ class Ninja(Tower):
             else:
                 booster = 1
 
-            self.orbit_angle = (self.orbit_angle + self.orbit_speed*booster) % 360
-            self.shuriken_rotation_angle = (self.shuriken_rotation_angle + self.shuriken_rotation_speed) % 360
+            if self.animating:
+                self.orbit_angle = (self.orbit_angle + self.orbit_speed*booster) % 360
+                self.shuriken_rotation_angle = (self.shuriken_rotation_angle + self.shuriken_rotation_speed) % 360
 
             # Rotate the shuriken image
             rotated_image = pygame.transform.rotozoom(shuriken_red_img, self.shuriken_rotation_angle, 1)
@@ -2133,7 +2135,8 @@ class Shuriken(Tower):
         y = self.position[1]
         if self.active:
             #self.angle = (self.angle + 45) % 360
-            self.angle = (self.angle + 20) % 360  # try roate slower
+            if self.animating:
+                self.angle = (self.angle + 20) % 360  # try roate slower
             rotated_image = pygame.transform.rotate(self.image, self.angle)
             image_rect = rotated_image.get_rect(center=self.position)
             window.blit(rotated_image, image_rect.topleft)
@@ -2145,7 +2148,8 @@ class Shuriken(Tower):
         if self.show_blast or not self.active:
             explosion_rect = self.expl_image.get_rect(center=self.position)
             window.blit(self.expl_image, explosion_rect)
-            self.blast_cycles -= 1
+            if self.animating:
+                self.blast_cycles -= 1
             if self.blast_cycles <= 0:
                 self.show_blast = False
 

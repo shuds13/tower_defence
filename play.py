@@ -6,6 +6,7 @@ import os
 os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = '1'
 import pygame
 import sys
+import random
 
 # Create the window before the game modules load their images, so the images are converted for fast drawing
 pygame.init()
@@ -122,6 +123,7 @@ def select_map():
 play_again_button = None  # To store the button rectangle
 start_level_button = None  # To store the button rectangle
 paused = False  # round paused with the play/pause button
+paused_random_state = None  # random state when paused, reused each paused frame so random flicker stays still
 vanishing = []  # obstacles being cleared: [image, rect, frames left]
 vanish_frames = 45
 restart_round_button = None
@@ -344,6 +346,13 @@ while game.running:
             best_totem.boost(tower)
 
     stepping = game.active and not paused  # advance the round this frame
+    Tower.animating = stepping or not game.active  # between rounds, idle animations still run
+    if paused:
+        if paused_random_state is None:
+            paused_random_state = random.getstate()
+        random.setstate(paused_random_state)
+    else:
+        paused_random_state = None
     if stepping:
         # Spawn a new enemy at intervals if the max number has not been reached
         if not game.level.done():
