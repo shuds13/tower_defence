@@ -556,7 +556,7 @@ class Burger(Tower):
     def __init__(self, position):
         super().__init__(position)
         self.range =  Burger.range
-        self.attack_speed = 65
+        self.attack_speed = 60
         self.damage = 1
         self.cost = Burger.price
         #self.image = Burger.image  # all of these can be done in base class: self.thing = self.__class__.thing
@@ -580,7 +580,7 @@ class Burger(Tower):
     def level_up(self):
         self.level +=1
         if self.level == 2:
-            self.attack_speed = 50  # lower is better currently
+            self.attack_speed = 45  # lower is better currently
             self.range =  70
             self.image = burger2_img
             self.max_attacks = 6
@@ -588,7 +588,7 @@ class Burger(Tower):
             self.splat_img = pygame.transform.scale(splat_img, (self.range+60, self.range+60))
             self.upgrade_name = "Extra Spicy"
         if self.level == 3:
-            self.attack_speed = 25
+            self.attack_speed = 20
             self.range =  75
             self.image = burger3_img
             self.max_attacks = 8
@@ -596,10 +596,10 @@ class Burger(Tower):
             self.splat_img = pygame.transform.scale(splat_img, (self.range+60, self.range+60))
             self.upgrade_name = "Whopper"
         if self.level == 4:
-            self.attack_speed = 10 # 16 (if damage 2)
+            self.attack_speed = 8
             self.range =  80
             self.image = burger4_img
-            self.max_attacks = 15  # 12 (dam 2)
+            self.max_attacks = 15
             self.cost += self.upgrade_costs[2]
             self.splat_img = pygame.transform.scale(splat_img, (self.range+60, self.range+60))
             self.upgrade_name = "Burger King"
