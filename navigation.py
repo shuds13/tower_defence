@@ -688,6 +688,10 @@ def process_inset_window(mouse_pos, towers, totems, inset_window, upgrade_button
                          sell_button, target_button, player_money, alert_message, alert_timer, game_over, game_level, map_crowned=False):
     on_window = False  # was click on window
     tower = inset_window['tower']
+    if tower not in towers:
+        # The tower has been replaced (e.g. round restarted), so just close its box
+        inset_window['active'] = False
+        return player_money, alert_message, alert_timer, on_window
     # Change targeting
     if target_button is not None and target_button.collidepoint(mouse_pos):
         tower.next_option()

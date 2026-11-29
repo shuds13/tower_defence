@@ -178,6 +178,7 @@ class Game():
         gmap.set_removables(self.removables)
         self.towers = []
         self.totems = []
+        self.inset_window['active'] = False  # its tower is replaced by a copy below
         for tower in self.start_round_towers:
             ctower = copy.copy(tower)
             self.towers.append(ctower)
