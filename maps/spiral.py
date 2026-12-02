@@ -1,3 +1,5 @@
+from .base import Map
+
 spiral_path = [(700.0, 300.0),
               (691.7393134664205, 355.6522504319602),
               (673.3542868511458, 408.2286184892953),
@@ -98,3 +100,14 @@ spiral_path = [(700.0, 300.0),
               (407.5989513295181, 295.177558845189),
               (405.5786589153295, 297.7912526838919),
               (402.94686175218607, 299.4378560562428)]
+
+
+class Spiral(Map):
+    def __init__(self):
+        super().__init__()
+        self.name = "Spiral"
+        self.difficulty = 1
+        self.background_color = (0, 71, 171)
+        self.path_thickness = 20
+        self.path_color = (0, 163, 108)
+        self.paths = [spiral_path]
