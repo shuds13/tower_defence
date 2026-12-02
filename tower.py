@@ -133,6 +133,59 @@ def line_intersects_rect(p1, p2, rect):
             intersect(p1, p2, rect_bottom_right, rect_bottom_left) or
             intersect(p1, p2, rect_bottom_left, rect_top_left))
 
+
+def draw_sight(window, centre, radius, barriers, color, light_alpha=35, shadow_alpha=120):
+    """Fill a tower's range circle, shading the parts hidden behind barriers.
+
+    Line of sight runs from the tower centre to the enemy centre, so the hidden area behind
+    a rect is bounded by the lines from the centre through its two outermost corners.
+    """
+    radius = int(radius)
+    if radius <= 0:
+        return
+    cx, cy = centre
+    size = 2 * radius + 2
+    ox, oy = cx - radius - 1, cy - radius - 1  # window position of the surface
+    surf = pygame.Surface((size, size), pygame.SRCALPHA)
+    pygame.draw.circle(surf, (*color[:3], light_alpha), (radius + 1, radius + 1), radius)
+
+    shadow = (0, 0, 0, shadow_alpha)
+    far = 2 * radius
+    for rect in barriers:
+        r = pygame.Rect(rect)
+        if r.collidepoint(cx, cy):
+            continue
+        # Skip rects wholly outside the range
+        nx, ny = min(max(cx, r.left), r.right), min(max(cy, r.top), r.bottom)
+        if (nx - cx) ** 2 + (ny - cy) ** 2 > radius ** 2:
+            continue
+        corners = [r.topleft, r.topright, r.bottomright, r.bottomleft]
+        vecs = [(x - cx, y - cy) for x, y in corners]
+        # The outermost corners are the pair with the widest angle between them
+        best = None
+        for i in range(4):
+            for j in range(i + 1, 4):
+                (ax, ay), (bx, by) = vecs[i], vecs[j]
+                ang = math.atan2(ax * by - ay * bx, ax * bx + ay * by)
+                if best is None or abs(ang) > abs(best[0]):
+                    best = (ang, i, j)
+        ang, i, j = best
+        start = math.atan2(vecs[i][1], vecs[i][0])
+        steps = max(2, int(abs(ang) / 0.2) + 1)
+        points = [(corners[i][0] - ox, corners[i][1] - oy)]
+        for k in range(steps + 1):
+            a = start + ang * k / steps
+            points.append((cx + far * math.cos(a) - ox, cy + far * math.sin(a) - oy))
+        points.append((corners[j][0] - ox, corners[j][1] - oy))
+        pygame.draw.polygon(surf, shadow, points)
+        pygame.draw.rect(surf, shadow, r.move(-ox, -oy))
+
+    # Trim the shadows to the circle
+    mask = pygame.Surface((size, size), pygame.SRCALPHA)
+    pygame.draw.circle(mask, (255, 255, 255, 255), (radius + 1, radius + 1), radius)
+    surf.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+    window.blit(surf, (ox, oy))
+
 class Tower:
 
     animating = True  # False while the game is paused: drawing then leaves animations where they are
