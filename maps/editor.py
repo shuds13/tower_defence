@@ -1,10 +1,10 @@
-"""Map maker: place the path's points, then save the map to play it."""
+"""Map maker: place the paths' points, then save the map to play it."""
 import copy
 import math
 import pygame
 import navigation as nav
 from assets import sys_font
-from .custom import CustomMap, AREA, themes, thickness_range, new_map_data, save_custom_map, delete_custom_map, load_custom_maps
+from .custom import CustomMap, AREA, themes, thickness_range, new_map_data, save_custom_map, delete_custom_map, load_custom_maps, normalise
 
 SNAP = 15  # points this close to an edge snap onto it
 GRAB = 10  # how close a click must be to grab a point
@@ -35,18 +35,15 @@ def dist_to_segment(p, a, b):
 
 
 def draw_path(surface, data):
-    """The path as the game draws it"""
-    points = data["points"]
-    if len(points) < 2:
-        return
+    """The paths as the game draws them"""
     gmap = CustomMap(dict(data, name=data["name"] or "-"))
     if gmap.round_joints:
         for point in gmap.round_path_points():
             pygame.draw.circle(surface, gmap.path_color, point, gmap.path_thickness / 2)
     else:
-        path = gmap.paths[0]
-        for i in range(len(path) - 1):
-            pygame.draw.line(surface, gmap.path_color, path[i], path[i + 1], gmap.path_thickness)
+        for path in gmap.paths:
+            for i in range(len(path) - 1):
+                pygame.draw.line(surface, gmap.path_color, path[i], path[i + 1], gmap.path_thickness)
 
 
 def ask_name(display, surface, name, taken):
@@ -138,15 +135,16 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
 
     def open_map(new_data):
         """Start editing a saved map, or a new one if new_data is None"""
-        nonlocal editing, old_name, data, points, history, snapshot
+        nonlocal editing, old_name, data, paths, active, history, snapshot
         editing = new_data is not None
         old_name = new_data["name"] if editing else None
-        data = copy.deepcopy(new_data) if editing else new_map_data()
-        points = data["points"] = [tuple(p) for p in data["points"]]
-        history = []  # earlier point lists, for undo
+        data = normalise(copy.deepcopy(new_data)) if editing else new_map_data()
+        paths = data["paths"]
+        active = 0  # the path being edited
+        history = []  # earlier paths, for undo
         snapshot = copy.deepcopy(data)  # to tell if there are unsaved changes
 
-    editing = old_name = points = history = snapshot = None
+    editing = old_name = data = paths = active = history = snapshot = None
     last_saved = None  # the menu shows this map's page afterwards
     open_map(data)
     font = sys_font(None, 24)
@@ -155,35 +153,71 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
     pygame.display.set_caption("Map Maker")
 
     def remember():
-        history.append(list(points))
+        history.append((copy.deepcopy(paths), active))
         del history[:-100]
 
+    def undo():
+        nonlocal active
+        old_paths, active = history.pop()
+        paths[:] = old_paths
+
+    def select(i):
+        """Edit path i, dropping the path being left if it has no points"""
+        nonlocal active
+        if not paths[active] and len(paths) > 1 and i != active:
+            paths.pop(active)
+            if i > active:
+                i -= 1
+        active = i
+
     def point_at(pos):
-        for i, p in enumerate(points):
-            if math.dist(p, pos) <= GRAB:
-                return i
+        """(path, point) of the point at pos, preferring the path being edited"""
+        for k in [active] + [k for k in range(len(paths)) if k != active]:
+            for i, p in enumerate(paths[k]):
+                if math.dist(p, pos) <= GRAB:
+                    return k, i
+        return None, None
+
+    def problem():
+        """Why the map cannot be saved yet, or None"""
+        used = [path for path in paths if path]
+        if not used:
+            return "Add a path first"
+        for n, path in enumerate(used, 1):
+            name = f"Path {n}" if len(used) > 1 else "The path"
+            if len(path) < 2:
+                return f"{name} needs at least two points"
+            if not (on_edge(path[0]) and on_edge(path[-1])):
+                return f"{name} must start and end at an edge of the map"
         return None
 
     while True:
+        points = paths[active]
+        used_paths = [path for path in paths if len(path) >= 2]
+
         # Side panel buttons
         surface.fill((60, 60, 70))
         panel_x = AREA[0] + 10
         buttons = {}
 
         def button(key, text, y, w=180, x=panel_x, color=(0, 0, 255)):
-            buttons[key] = nav.draw_button(surface, text, (x, y), (w, 38), color, fontsize=26)
+            buttons[key] = nav.draw_button(surface, text, (x, y), (w, 38), color, fontsize=26 if w > 100 else 24)
 
-        surface.blit(title_font.render("Map Maker", True, (255, 255, 255)), (panel_x + 30, 12))
-        button("smooth", "Curvy" if data["smooth"] else "Straight", 50)
-        button("theme", "Theme: " + themes[data["theme"]][0], 98)
-        button("thin", "Width -", 146, w=86)
-        button("thick", "Width +", 146, w=86, x=panel_x + 94)
-        button("difficulty", difficulty_names[data["difficulty"]], 194)
-        button("undo", "Undo", 262)
-        button("clear", "Clear", 310)
+        surface.blit(title_font.render("Map Maker", True, (255, 255, 255)), (panel_x + 30, 8))
+        button("smooth", "Curvy" if data["smooth"] else "Straight", 42)
+        button("theme", "Theme: " + themes[data["theme"]][0], 86)
+        button("thin", "Width -", 130, w=86)
+        button("thick", "Width +", 130, w=86, x=panel_x + 94)
+        button("difficulty", difficulty_names[data["difficulty"]], 174)
+        button("path", f"Path {active + 1}/{len(paths)}", 226, w=86, color=(120, 60, 160))
+        button("add_path", "Add path", 226, w=86, x=panel_x + 94, color=(120, 60, 160))
+        if len(used_paths) > 1:
+            button("alternate", "Alternate levels" if data["alternate"] else "Paths together", 270, color=(120, 60, 160))
+        button("undo", "Undo", 322, w=86)
+        button("clear", "Clear", 322, w=86, x=panel_x + 94)
         button("save", "Save", 378, color=(0, 140, 60))
-        button("new", "New", 426, w=86)
-        button("load", "Load", 426, w=86, x=panel_x + 94)
+        button("new", "New", 422, w=86)
+        button("load", "Load", 422, w=86, x=panel_x + 94)
         if editing:
             button("delete", "Delete", 474, color=(170, 30, 30))
         button("back", "Back", 540, color=(90, 90, 110))
@@ -192,6 +226,11 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
         area = surface.subsurface(pygame.Rect((0, 0), AREA))
         area.fill(themes[data["theme"]][1])
         draw_path(area, data)
+        for k, path in enumerate(paths):
+            if k != active:
+                for p in path:  # other paths' points: click one to edit that path
+                    pygame.draw.circle(area, (0, 0, 0), p, 5)
+                    pygame.draw.circle(area, (150, 150, 150), p, 3)
         if data["smooth"] and len(points) > 2:
             pygame.draw.lines(area, (255, 255, 255), False, points, 1)  # the points the curve goes through
         for i, p in enumerate(points):
@@ -199,11 +238,13 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
             pygame.draw.circle(area, (0, 0, 0), p, 7)
             pygame.draw.circle(area, color, p, 5)
         text_color = themes[data["theme"]][3]
-        if len(points) < 2:
+        if not any(len(path) >= 2 for path in paths):
             for k, line in enumerate(["Click to add points, from the start of the path to the end.",
                                       "Drag a point to move it. Click on the path to add a point there.",
                                       "Right-click a point to remove it. Start and end at an edge."]):
                 area.blit(font.render(line, True, text_color), (20, 20 + 24 * k))
+        elif len(paths) > 1 and not points:
+            area.blit(font.render(f"Path {active + 1}: click to add its points", True, text_color), (20, 20))
         if message_timer > 0:
             message_timer -= 1
             area.blit(font.render(message, True, text_color), (20, AREA[1] - 34))
@@ -217,19 +258,22 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
                 return None
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_z and event.mod & pygame.KMOD_CTRL and history:
-                    points[:] = history.pop()
+                    undo()
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 pos = event.pos
                 in_area = pos[0] < AREA[0]
                 if event.button == 3 and in_area:
-                    i = point_at(pos)
-                    if i is not None:
+                    k, i = point_at(pos)
+                    if k is not None:
                         remember()
-                        points.pop(i)
+                        paths[k].pop(i)
                 elif event.button == 1 and in_area:
                     remember()
-                    i = point_at(pos)
-                    if i is None:
+                    k, i = point_at(pos)
+                    if k is not None:
+                        select(k)
+                    else:
+                        points = paths[active]
                         # On the line between two points: add a point there, otherwise add one at the end
                         for j in range(len(points) - 1):
                             if dist_to_segment(pos, points[j], points[j + 1]) <= GRAB:
@@ -242,7 +286,7 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
                     dragging = i
                 elif event.button == 1:
                     clicked = next((k for k, r in buttons.items() if r.collidepoint(pos)), None)
-                    unsaved = dict(data, points=[tuple(p) for p in points]) != snapshot
+                    unsaved = data != snapshot
                     if clicked in ("back", "load", "new", "delete") and (clicked == "delete" or unsaved) and confirm != clicked:
                         # Ask for a second click before deleting, or losing unsaved changes
                         confirm = clicked
@@ -264,11 +308,23 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
                         data["thickness"] = min(thickness_range[1], data["thickness"] + 2)
                     elif clicked == "difficulty":
                         data["difficulty"] = data["difficulty"] % 4 + 1
+                    elif clicked == "path":
+                        select((active + 1) % len(paths))
+                    elif clicked == "add_path":
+                        if paths[active]:
+                            remember()
+                            paths.append([])
+                            active = len(paths) - 1
+                    elif clicked == "alternate":
+                        data["alternate"] = not data["alternate"]
+                        message = ("Each level uses the next path" if data["alternate"]
+                                   else "Enemies take turns between the paths")
+                        message_timer = 240
                     elif clicked == "undo" and history:
-                        points[:] = history.pop()
-                    elif clicked == "clear" and points:
+                        undo()
+                    elif clicked == "clear" and paths[active]:
                         remember()
-                        points.clear()
+                        paths[active].clear()
                     elif clicked == "back":
                         return last_saved
                     elif clicked == "delete":
@@ -285,16 +341,14 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
                             open_map(chosen)
                             message, message_timer = "Loaded " + chosen["name"], 240
                     elif clicked == "save":
-                        if len(points) < 2:
-                            message = "The path needs at least two points"
-                        elif not (on_edge(points[0]) and on_edge(points[-1])):
-                            message = "The path must start and end at an edge of the map"
-                        else:
+                        message = problem()
+                        if message is None:
                             taken = all_names | {d["name"].lower() for d in load_custom_maps()}
                             taken -= {old_name.lower()} if old_name else set()
                             name = ask_name(display, surface, data["name"], taken)
                             if name is not None:
                                 data["name"] = name
+                                data["paths"] = [path for path in paths if path]
                                 save_custom_map(data, old_name)
                                 last_saved = copy.deepcopy(data)
                                 open_map(last_saved)
@@ -305,4 +359,4 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
             elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                 dragging = None
             elif event.type == pygame.MOUSEMOTION and dragging is not None:
-                points[dragging] = snap(event.pos)
+                paths[active][dragging] = snap(event.pos)

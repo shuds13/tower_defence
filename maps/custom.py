@@ -22,7 +22,16 @@ thickness_range = (10, 30)
 
 
 def new_map_data():
-    return {"name": "", "difficulty": 2, "smooth": True, "theme": 0, "thickness": 18, "points": []}
+    return {"name": "", "difficulty": 2, "smooth": True, "theme": 0, "thickness": 18, "alternate": False, "paths": [[]]}
+
+
+def normalise(data):
+    """Fill in anything missing (maps saved before multiple paths have a single "points" list)"""
+    data = dict(new_map_data(), **data)
+    if "points" in data:
+        data["paths"] = [data.pop("points")]
+    data["paths"] = [[tuple(p) for p in path] for path in data["paths"]] or [[]]
+    return data
 
 
 def build_path(points, smooth):
@@ -35,13 +44,16 @@ def build_path(points, smooth):
 class CustomMap(Map):
     def __init__(self, data):
         super().__init__()
+        data = normalise(data)
         self.data = data
         self.name = data["name"]
-        self.difficulty = data.get("difficulty", 2)
-        _, self.background_color, self.path_color, self.font_color = themes[data.get("theme", 0) % len(themes)]
-        self.path_thickness = data.get("thickness", 18)
-        self.round_joints = data.get("smooth", True)
-        self.paths = [build_path(data["points"], self.round_joints)]
+        self.difficulty = data["difficulty"]
+        _, self.background_color, self.path_color, self.font_color = themes[data["theme"] % len(themes)]
+        self.path_thickness = data["thickness"]
+        self.round_joints = data["smooth"]
+        # Alternate: each level uses the next path. Otherwise enemies take turns between the paths.
+        self.alternate_paths = data["alternate"]
+        self.paths = [build_path(path, self.round_joints) for path in data["paths"] if len(path) >= 2]
 
     def progress_key(self):
         # One class for every custom map, so crowns are recorded by name
@@ -67,7 +79,8 @@ def load_custom_maps():
         try:
             with open(os.path.join(CUSTOM_DIR, fname)) as f:
                 data = json.load(f)
-            if data.get("name") and len(data.get("points", [])) >= 2:
+            data = normalise(data)
+            if data["name"] and any(len(path) >= 2 for path in data["paths"]):
                 maps.append(data)
         except (OSError, ValueError, AttributeError):
             print(f"Could not load custom map {fname}")
