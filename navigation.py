@@ -2,7 +2,7 @@ import pygame
 import levels
 from assets import load_image, sys_font
 import sounds
-from tower import Tower, tower_types, burger5_img
+from tower import Tower, tower_types, burger5_img, draw_sight
 
 cross_img = load_image('images/cross.png')
 cross_img = pygame.transform.scale(cross_img, (50, 50))
@@ -540,7 +540,7 @@ def draw_border(surface, x, y, width, height, border_width, color=(0,0,0)):
     pygame.draw.rect(surface, color, (x - border_width, y - border_width, width + 2 * border_width, height + 2 * border_width))
 
 
-def draw_inset_window(surface, window_info, player_money, game_level, map_crowned=False, towers=()):
+def draw_inset_window(surface, window_info, player_money, game_level, map_crowned=False, towers=(), barriers=()):
     if not window_info['active']:
         return
 
@@ -553,6 +553,7 @@ def draw_inset_window(surface, window_info, player_money, game_level, map_crowne
     # Show radius of tower
     trange = tower.current_range()
     #print(tower.range, tower.current_range())
+    draw_sight(surface, tower.position, trange, barriers, (0, 255, 255))
     pygame.draw.circle(surface, (0, 255, 255), tower.position, trange, 1)
 
     # Draw the border

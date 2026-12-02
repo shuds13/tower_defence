@@ -15,7 +15,7 @@ window_size = (900, 600)
 window = pygame.display.set_mode(window_size)
 
 from enemy import Enemy
-from tower import Tower, tower_types, Totem, CannonBall, Burger
+from tower import Tower, tower_types, Totem, CannonBall, Burger, draw_sight
 import placements as place
 import navigation as nav
 import levels as lev
@@ -295,7 +295,7 @@ while game.running:
                             game.inset_window['x'] = game.inset_window['xr']
                         else:
                             game.inset_window['x'] = game.inset_window['xl']
-                        upgrade_button, sell_button, target_button = nav.draw_inset_window(window, game.inset_window, game.player_money, game.level_num, account.has_crown(gmap), game.towers)
+                        upgrade_button, sell_button, target_button = nav.draw_inset_window(window, game.inset_window, game.player_money, game.level_num, account.has_crown(gmap), game.towers, gmap.barriers())
 
             # Place a tower
             else:
@@ -582,6 +582,7 @@ while game.running:
                             my_totem = totem
                             show_range = (game.current_tower_type.range * totem.range_boost)
 
+            draw_sight(window, (mouse_x, mouse_y), show_range, gmap.barriers(), range_color)
             pygame.draw.circle(window, range_color, (mouse_x, mouse_y), show_range, 1)
 
 
@@ -590,7 +591,7 @@ while game.running:
 
     if game.inset_window['active']:
         update_inset_totems(game.inset_window)
-    inset_buttons = nav.draw_inset_window(window, game.inset_window, game.player_money, game.level_num, account.has_crown(gmap), game.towers)
+    inset_buttons = nav.draw_inset_window(window, game.inset_window, game.player_money, game.level_num, account.has_crown(gmap), game.towers, gmap.barriers())
     if inset_buttons is not None:
         # Keep click areas current (e.g. an option line appears after an upgrade)
         upgrade_button, sell_button, target_button = inset_buttons
