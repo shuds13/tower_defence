@@ -4,6 +4,7 @@ from assets import load_image, sys_font
 import sounds
 from accounts import Account, load_profile
 from tower import Totem, tower_types
+import navigation as nav
 
 crown_win_img = pygame.transform.scale(load_image('images/crown.png'), (100, 100))
 
@@ -230,6 +231,24 @@ class Game():
 
         return self.money_per_hit
 
+    @staticmethod
+    def wait_for_play(ms, play_button):
+        """Wait up to ms, ending early on a click of the play button or quit.
+
+        Events are put back afterwards, so the main loop still handles them (the click starts the next level).
+        """
+        events = []
+        end = pygame.time.get_ticks() + ms
+        while pygame.time.get_ticks() < end:
+            new = pygame.event.get()
+            events.extend(new)
+            if any(e.type == pygame.QUIT or (e.type == pygame.MOUSEBUTTONDOWN and e.button == 1
+                                             and play_button.collidepoint(e.pos)) for e in new):
+                break
+            pygame.time.wait(10)
+        for e in events:
+            pygame.event.post(e)
+
     def level_complete(self, display, window, window_size, lev, gmap, init_last_round_restarts, account):
         # The first crown comes at crown_level; if there are more levels the game carries on
         crown_mid_game = self.level_num == lev.crown_level and lev.crown_level < lev.max_level
@@ -239,6 +258,7 @@ class Game():
             win_text = font.render("Win!", True, (0, 255, 0))  # Green color for the win text
             text_rect = win_text.get_rect(center=centre)
             window.blit(win_text, text_rect)
+            play_button = nav.start_level_button(window, window_size)  # show play: a click during the pause below starts the next level
             display.flip()  # Update the full display Surface to the screen
         self.player_money += self.round_bonus
         self.total_money += self.round_bonus
@@ -261,8 +281,8 @@ class Game():
             sounds.play('victory')
             self.crown_popup = True  # play.py shows the crown achieved box
         else:
-            # Pause for a second to display the win message
-            pygame.time.wait(1000)
+            # Pause for a second to display the win message (a click on play ends it early)
+            self.wait_for_play(1000, play_button)
 
         if self.level_num == lev.max_level:
             self.game_over = True
