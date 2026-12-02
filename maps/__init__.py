@@ -12,6 +12,7 @@ from .isthmus import Isthmus
 from .haunted import Haunted
 from .serpent import Serpent
 from .cave import Cave
+from .custom import CustomMap
 
 map_classes  = [PicnicPlace, Spiral, Staircase, Diamond, Valley, Square,
                 Village, Vase, Castle, Pentagram3, Distortion, DarkForest,

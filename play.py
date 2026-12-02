@@ -78,7 +78,7 @@ def reset_game(gmap=None):
     game = Game(initial_money, initial_level, initial_lives, init_last_round_restarts,
                 lev, print_total_money, inset_window, test_setup)
     if gmap is not None:
-        gmap = gmap.__class__()  # Reset map - only needed if removables.
+        gmap = gmap.fresh()  # Reset map - only needed if removables.
         game.set_map(gmap)
         # in case starting at a different level: right track and map layout for that level
         game.reset_level(gmap, pygame.display, window)

@@ -131,26 +131,30 @@ class Account():
         self.maps_in_progress.pop(gmap.name, None)
 
     # map is keyword, use gmap (game map)
+    # Crowns are recorded by gmap.progress_key(): the class for built-in maps, the name for custom maps
     def complete_map(self, gmap, aced=False):
-        gmap_class = gmap.__class__
-        if not gmap_class in self.maps_complete:
-            self.maps_complete.append(gmap_class)
+        key = gmap.progress_key()
+        if not key in self.maps_complete:
+            self.maps_complete.append(key)
         if aced:
-            if not gmap_class in self.maps_aced:
-                self.maps_aced.append(gmap_class)
+            if not key in self.maps_aced:
+                self.maps_aced.append(key)
         self.maps_in_progress.pop(gmap.name, None)
 
     def has_crown(self, gmap):
-        return gmap.__class__ in self.maps_complete
+        return gmap.progress_key() in self.maps_complete
+
+    def has_ace(self, gmap):
+        return gmap.progress_key() in self.maps_aced
 
     def has_extended_crown(self, gmap):
-        return gmap.__class__ in getattr(self, 'maps_complete_extended', [])  # older profiles lack this
+        return gmap.progress_key() in getattr(self, 'maps_complete_extended', [])  # older profiles lack this
 
     def complete_map_extended(self, gmap):
         if not hasattr(self, 'maps_complete_extended'):
             self.maps_complete_extended = []
-        if not gmap.__class__ in self.maps_complete_extended:
-            self.maps_complete_extended.append(gmap.__class__)
+        if not gmap.progress_key() in self.maps_complete_extended:
+            self.maps_complete_extended.append(gmap.progress_key())
         self.maps_in_progress.pop(gmap.name, None)
 
     def save_map(self, gmap, game):

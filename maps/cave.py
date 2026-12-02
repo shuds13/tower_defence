@@ -1,7 +1,7 @@
 import math
 import random
 import pygame
-from .base import Map, Removable, img_dict, is_rect_out_box, removable_names
+from .base import Map, Removable, img_dict, is_rect_out_box, removable_names, smooth_path
 
 
 def rock_blobs(rect, rng, step=8):
@@ -20,20 +20,6 @@ def rock_blobs(rect, rng, step=8):
             r = h / 2 + rng.uniform(0, 4)
             blobs.append((x + h / 2 + min(i * step, length), y + h / 2 + rng.uniform(-2, 2), r))
     return blobs
-
-
-def smooth_path(points, samples=10):
-    """A curve through the points (Catmull-Rom), as many short sections."""
-    pts = [points[0]] + list(points) + [points[-1]]
-    out = []
-    for i in range(1, len(pts) - 2):
-        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[i + 1], pts[i + 2]
-        for j in range(samples):
-            t = j / samples
-            out.append(tuple(0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t
-                                    + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t ** 3) for k in (0, 1)))
-    out.append(points[-1])
-    return out
 
 
 def make_rock(w, h, seed):
