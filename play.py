@@ -228,6 +228,7 @@ while game.running:
                 game.reset_level(gmap, pygame.display, window)
                 projectiles = []
                 opts_restart = False
+                continue  # so the click does not also select a tower under the button
 
             if close_game_over and  nav.is_click_inside_rect(mouse_pos, close_game_over):
                 close_game_over = None
@@ -626,9 +627,10 @@ while game.running:
             restart_round_button, play_again_button, maps_button, close_game_over = nav.draw_round_lost_window(window, game)
         else:
             # Side panel buttons, once the box is closed
-            play_again_button, maps_button, restart_round_button = nav.play_button(
-                window, window_size, game
-            )
+            play_again_button, maps_button = nav.play_button(window, window_size)
+            restart_round_button = None
+            if not game.map_complete:
+                restart_round_button = nav.draw_restart_button(window, game, (text_rect.centerx, text_rect.bottom + 35))
         start_level_button = None
     else:
         round_lost_box = False

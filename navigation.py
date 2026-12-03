@@ -50,23 +50,23 @@ def is_click_inside_rect(click_pos, rect):
     return clicked
 
 
-def play_button(window, window_size, game):
+def play_button(window, window_size):
     x = window_size[0] - 190
-    y = window_size[1] - 105  # below the cross
+    y = window_size[1] - 100
     width = 80
-    height = 30
-    #draw_border(window, x, y, width, height, 3)
-    if game.last_round_restarts > 0 and not game.map_complete:
-        restart_text = "Restart round (" + str(game.last_round_restarts) + ")"
-        restart_round = draw_button(window, restart_text, (x, y), (180, height), (210, 125, 45), 24)
-    else:
-        restart_round = None
-    y += 57  # clear of where the pause button was, so a late click on pause does not hit these
-    replay_button = draw_button(window, "Replay", (x, y), (width, height), fontsize=24)
+    height = 50
+    replay_button = draw_button(window, "Replay", (x, y), (width, height))
     x += 100
-    #draw_border(window, x, y, width, height, 3)
-    maps_button = draw_button(window, "Maps", (x, y), (width, height), (233, 116, 81), 24)
-    return replay_button, maps_button, restart_round
+    maps_button = draw_button(window, "Maps", (x, y), (width, height), (233, 116, 81))
+    return replay_button, maps_button
+
+
+def draw_restart_button(surface, game, pos):
+    """Restart round button centred at pos, or None if no restarts are left"""
+    if game.last_round_restarts <= 0:
+        return None
+    text = f"Restart round ({game.last_round_restarts})"
+    return draw_button(surface, text, (pos[0] - 105, pos[1] - 22), (210, 44), (210, 125, 45), 28)
 
 
 def start_level_button(window, window_size, playing=False):
@@ -484,10 +484,8 @@ def draw_round_lost_window(surface, game):
     title = sys_font('Arial', 42, bold=True).render("Game Over", True, (255, 0, 0))
     surface.blit(title, title.get_rect(midtop=(centre, y + 12)))
     surface.blit(troll_img, troll_img.get_rect(center=(centre, y + 120)))
-    if game.last_round_restarts > 0:
-        restart_button = draw_button(surface, f"Restart round ({game.last_round_restarts})", (centre - 105, y + 200), (210, 44), (210, 125, 45), 28)
-    else:
-        restart_button = None
+    restart_button = draw_restart_button(surface, game, (centre, y + 222))
+    if restart_button is None:
         text = sys_font(None, 30).render("No restarts left", True, (255, 255, 255))
         surface.blit(text, text.get_rect(center=(centre, y + 213)))
     replay_button = draw_button(surface, "Replay", (centre - 130, y + 270), (115, 44))
