@@ -52,17 +52,16 @@ def is_click_inside_rect(click_pos, rect):
 
 def play_button(window, window_size, game):
     x = window_size[0] - 190
-    #y = window_size[1] - 100
-    y = window_size[1] - 160
+    y = window_size[1] - 108  # below the cross
     width = 80
-    height = 50
+    height = 40
     #draw_border(window, x, y, width, height, 3)
     if game.last_round_restarts > 0 and not game.map_complete:
         restart_text = "Restart round (" + str(game.last_round_restarts) + ")"
         restart_round = draw_button(window, restart_text, (x+15, y), (150, 40), (210, 125, 45), 25)
     else:
         restart_round = None
-    y += 60
+    y += 61  # clear of where the pause button was, so a late click on pause does not hit these
     replay_button = draw_button(window, "Replay", (x, y), (width, height))
     x += 100
     #draw_border(window, x, y, width, height, 3)

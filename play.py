@@ -231,7 +231,10 @@ while game.running:
             if close_game_over and  nav.is_click_inside_rect(mouse_pos, close_game_over):
                 close_game_over = None
                 game.displayed_game_over = True
-            if opts_play_again or play_again_button and nav.is_click_inside_rect(mouse_pos, play_again_button):
+            replay = opts_play_again or play_again_button and nav.is_click_inside_rect(mouse_pos, play_again_button)
+            if replay and not opts_play_again and restart_round_button:  # the round could still be restarted
+                replay = nav.are_you_sure(pygame.display, window, "This restarts from level 1")
+            if replay:
                 game, gmap = reset_game(gmap=gmap)
                 projectiles = []
                 opts_play_again = False
