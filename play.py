@@ -129,6 +129,7 @@ vanish_frames = 45
 restart_round_button = None
 hint_button = None
 close_game_over = None
+round_lost_box = False  # the Game Over box is showing
 crown_continue_button = None  # crown achieved box (after the crown level)
 crown_maps_button = None
 maps_button = None
@@ -244,6 +245,8 @@ while game.running:
                 gmap = select_map()
                 opts_maps = False
                 continue
+            elif round_lost_box:
+                continue  # only the box's buttons respond while it is showing
             else:
                 # Play button starts the level, then pauses and resumes it
                 if start_level_button and nav.is_click_inside_rect(mouse_pos, start_level_button):
@@ -609,22 +612,27 @@ while game.running:
     if game.game_over:  # Game over condition
         font = sys_font(None, 72)
 
-        # Do we want to always bring up window - not if have last round restarts for now
-        if not game.displayed_game_over and (game.map_complete or game.last_round_restarts <= 0):
-            close_game_over = nav.draw_game_over_window(pygame.display, window, game.map_complete, game.aced, game.extended_complete)
-        elif not game.map_complete:
+        round_lost_box = not game.map_complete and not game.displayed_game_over
+        if game.map_complete and not game.displayed_game_over:
+            close_game_over = nav.draw_map_complete_window(window, game.aced, game.extended_complete)
+        elif not game.map_complete and not round_lost_box:
             game_over_text = font.render("Game Over", True, (255, 0, 0))
             text_rect = game_over_text.get_rect(center=((window_size[0] - 100) / 2, window_size[1] / 2 - 50))
             window.blit(game_over_text, text_rect)
 
         # TODO Buttons are not none after start - even if not drawn
         # click only looked for if game_over - you could reset button to None at that point!
-        # Draw the play again button
-        play_again_button, maps_button, restart_round_button = nav.play_button(
-            window, window_size, game
-        )
+        if round_lost_box:
+            restart_round_button, play_again_button, maps_button, close_game_over = nav.draw_round_lost_window(window, game)
+        else:
+            # Side panel buttons, once the box is closed
+            play_again_button, maps_button, restart_round_button = nav.play_button(
+                window, window_size, game
+            )
         start_level_button = None
     else:
+        round_lost_box = False
+        close_game_over = None
         play_again_button = None
         maps_button = None
         restart_round_button = None
