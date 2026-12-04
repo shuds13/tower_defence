@@ -27,6 +27,32 @@ maps_per_page = 6
 
 periodic_arrows = True
 
+border_width = 4
+highlight_color = (214, 158, 46)  # border color while the mouse is over a map or button
+
+
+def menu_border(surface, rect):
+    """Black border, highlighted while the mouse is over rect. Draw before what goes inside it."""
+    nav.draw_border(surface, *rect, border_width, highlight_color if nav.is_hovered(rect) else (0, 0, 0))
+
+
+def menu_button(surface, text, pos, size, *args):
+    """Button with a border that highlights"""
+    rect = nav.draw_button(surface, text, pos, size, *args)
+    inside = surface.subsurface(rect).copy()
+    menu_border(surface, rect)
+    surface.blit(inside, rect)
+    return rect
+
+
+def menu_icon(surface, image, center):
+    """Clickable picture that grows a little while the mouse is over it"""
+    rect = image.get_rect(center=center)
+    if nav.is_hovered(rect):
+        image = pygame.transform.rotozoom(image, 0, 1.07)
+    surface.blit(image, image.get_rect(center=center))
+    return rect
+
 
 def render_level_to_surface(gmap, size):
     # Create a new surface
@@ -74,19 +100,15 @@ def display_maps_page(display, surface, account, maps_page, width, height, font_
         gmap = map_class()
 
         # Construct thumbnails
-        # first cos not really border - solid
-        # (but shouldn't matter - yet dont look right to me when black (dark mode - white looks fine)
-        #nav.draw_border(surface, x, y, width, height, 4, font_color)
-
         level_surface = render_level_to_surface(gmap, (700, 600))  # map size without side window
         thumbnail = create_thumbnail(level_surface, (width, height))
-        surface.blit(thumbnail, (x,y))
         map_image_rect = thumbnail.get_rect(topleft=(x,y))
+        menu_border(surface, map_image_rect)
+        surface.blit(thumbnail, (x,y))
 
         maptxt = gmap.name.upper() + " (" + difficulty[gmap.difficulty] + ")"
         map_name_text = font.render(maptxt, True, font_color)  # Black text
-        map_name_rect = map_name_text.get_rect(topleft=(x, y+122))
-        #map_name_rect = map_name_text.get_rect(topleft=(x, y+125))  # if border make y bigger
+        map_name_rect = map_name_text.get_rect(topleft=(x, y+127))  # leaves room for the border
         surface.blit(map_name_text, map_name_rect.topleft)
 
         # This is the class
@@ -180,8 +202,8 @@ def more_window(display, surface, window_size, account):
     while True:
         surface.fill(background_color)
         surface.blit(title, title.get_rect(center=(window_size[0]//2, 20)))
-        rects = [nav.draw_button(surface, name, (x, 80 + i*80), (200, 60)) for i, name in enumerate(options)]
-        back_rect = nav.draw_button(surface, "Back", (x, window_size[1] - 100), (200, 60), (90, 90, 110))
+        rects = [menu_button(surface, name, (x, 80 + i*80), (200, 60)) for i, name in enumerate(options)]
+        back_rect = menu_button(surface, "Back", (x, window_size[1] - 100), (200, 60), (90, 90, 110))
         display.flip()
         time.sleep(0.02)
         for event in pygame.event.get():
@@ -233,31 +255,26 @@ def draw_map_window(display, surface, window_size, account=None, page=1):
     # Draw new/load profile buttons
     x = window_width//3 - 100
     y = window_height - 100
-    load_account_rect = nav.draw_button(surface, "Load Profile", (x, y), (200, 60))
+    load_account_rect = menu_button(surface, "Load Profile", (x, y), (200, 60))
     x = window_width*2//3 - 100
-    new_account_rect = nav.draw_button(surface, "New Profile", (x, y), (200, 60))
+    new_account_rect = menu_button(surface, "New Profile", (x, y), (200, 60))
 
-    more_img = more_sign()
-    more_rect = more_img.get_rect(center=(100, window_height-70))
-    surface.blit(more_img, more_rect.topleft)
+    more_rect = menu_icon(surface, more_sign(), (100, window_height-70))
 
     rarrow_rect = None
     if nmaps > maps_per_page and (periodic_arrows or npages > page):
-        rarrow_rect = right_img.get_rect(center=(window_width-70, window_height//2-60))
-        surface.blit(right_img, rarrow_rect.topleft)
+        rarrow_rect = menu_icon(surface, right_img, (window_width-70, window_height//2-60))
 
     larrow_rect = None
     if nmaps > maps_per_page and (periodic_arrows or page > 1):
-        larrow_rect = left_img.get_rect(center=(50, window_height//2-60))
-        surface.blit(left_img, larrow_rect.topleft)
+        larrow_rect = menu_icon(surface, left_img, (50, window_height//2-60))
 
     if dark_mode:
         ldmode_image = lightmode_img
     else:
         ldmode_image = darkmode_img
 
-    ldmode_rect = ldmode_image.get_rect(center=(window_width-70, window_height-70))
-    surface.blit(ldmode_image, ldmode_rect.topleft)
+    ldmode_rect = menu_icon(surface, ldmode_image, (window_width-70, window_height-70))
 
     display.flip()
     return map_rects, maps, larrow_rect, rarrow_rect, ldmode_rect, load_account_rect, new_account_rect, more_rect
@@ -271,8 +288,17 @@ def map_window(display, surface, window_size, account=None):
     # loop to detect clicks
     noclicks = True
     map_id = None
+    last_hovered = []
     while noclicks:
-        time.sleep(0.1)  # Reduce idle CPU usage
+        time.sleep(0.02)  # Reduce idle CPU usage
+
+        # Redraw when the mouse moves on or off something, to update the highlight
+        clickable = map_rects + [larrow_rect, rarrow_rect, ldmode_rect, load_account_rect, new_account_rect, more_rect]
+        hovered = [rect for rect in clickable if nav.is_hovered(rect)]
+        if hovered != last_hovered:
+            last_hovered = hovered
+            map_rects, maps, larrow_rect, rarrow_rect, ldmode_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
+
         for event in pygame.event.get():
             eleft = False
             eright = False
