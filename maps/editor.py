@@ -5,6 +5,7 @@ import pygame
 import navigation as nav
 from assets import sys_font
 from .custom import CustomMap, AREA, themes, thickness_range, new_map_data, save_custom_map, delete_custom_map, load_custom_maps, normalise
+from .tidy import smooth_out, mirror
 
 SNAP = 15  # points this close to an edge snap onto it
 GRAB = 10  # how close a click must be to grab a point
@@ -144,7 +145,7 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
         history = []  # earlier paths, for undo
         snapshot = copy.deepcopy(data)  # to tell if there are unsaved changes
 
-    editing = old_name = data = paths = active = history = snapshot = None
+    editing = old_name = paths = active = history = snapshot = None
     last_saved = None  # the menu shows this map's page afterwards
     open_map(data)
     font = sys_font(None, 24)
@@ -215,12 +216,15 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
             button("alternate", "Alternate levels" if data["alternate"] else "Paths together", 270, color=(120, 60, 160))
         button("undo", "Undo", 322, w=86)
         button("clear", "Clear", 322, w=86, x=panel_x + 94)
-        button("save", "Save", 378, color=(0, 140, 60))
-        button("new", "New", 422, w=86)
-        button("load", "Load", 422, w=86, x=panel_x + 94)
+        if data["smooth"]:
+            button("smooth_out", "Smooth", 366, w=86)
+        button("mirror", "Mirror", 366, w=86, x=panel_x + 94)
+        button("save", "Save", 418, color=(0, 140, 60))
+        button("new", "New", 462, w=86)
+        button("load", "Load", 462, w=86, x=panel_x + 94)
         if editing:
-            button("delete", "Delete", 474, color=(170, 30, 30))
-        button("back", "Back", 540, color=(90, 90, 110))
+            button("delete", "Delete", 506, color=(170, 30, 30))
+        button("back", "Back", 554, color=(90, 90, 110))
 
         # Map area
         area = surface.subsurface(pygame.Rect((0, 0), AREA))
@@ -322,6 +326,15 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
                         message_timer = 240
                     elif clicked == "undo" and history:
                         undo()
+                    elif clicked == "smooth_out" and used_paths:
+                        remember()
+                        paths[:] = [smooth_out(path) for path in paths]
+                    elif clicked == "mirror" and used_paths:
+                        remember()
+                        paths[:], unmatched = mirror(paths, data["smooth"])
+                        if unmatched:
+                            message = "Left and right are too different to match" + (" on some paths" if unmatched < len(used_paths) else "")
+                            message_timer = 240
                     elif clicked == "clear" and paths[active]:
                         remember()
                         paths[active].clear()
