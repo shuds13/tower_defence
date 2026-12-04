@@ -6,7 +6,6 @@ from assets import load_image, sys_font
 from accounts import new_profile, profile_menu
 from .custom import CustomMap, load_custom_maps
 from .editor import map_maker
-from .base import darkmode_img, lightmode_img
 from . import difficulty, map_classes  # set in __init__ before this module is imported
 
 
@@ -27,6 +26,8 @@ maps_per_page = 6
 
 periodic_arrows = True
 
+background_color = (54, 69, 79)
+font_color = (250, 249, 246)
 highlight_color = (214, 158, 46)  # border color while the mouse is over a map or button
 
 
@@ -79,7 +80,7 @@ def options_window(display, surface, window_size):
     pygame.draw.rect(surface, (245, 245, 220), (0, 0, window_size[0], window_size[1]))  # alt color
 
 
-def display_maps_page(display, surface, account, maps_page, width, height, font_color):
+def display_maps_page(display, surface, account, maps_page, width, height):
 
     start_x = 120
     start_y = 80
@@ -153,13 +154,6 @@ def get_nmaps_npages():
     return nmaps, npages
 
 
-def menu_colors(dark_mode):
-    """Background and font colors"""
-    if dark_mode:
-        return (54, 69, 79), (250, 249, 246)
-    return (245, 245, 220), (0, 0, 0)
-
-
 @lru_cache
 def more_sign():
     """Wooden sign that opens the More screen"""
@@ -192,10 +186,9 @@ def more_sign():
     return pygame.transform.smoothscale(img, (100, 90))
 
 
-def more_window(display, surface, window_size, account):
+def more_window(display, surface, window_size):
     """Screen of extra options. Returns the name of the one chosen, or None to go back."""
     options = ["Map Maker"]
-    background_color, font_color = menu_colors(account.dark_mode)
     title = sys_font('Arial', 24, bold=True).render("More", True, font_color)
     x = window_size[0]//2 - 100
     while True:
@@ -221,16 +214,6 @@ def more_window(display, surface, window_size, account):
 
 def draw_map_window(display, surface, window_size, account=None, page=1):
 
-    # For backward compatibility (should I still support no account)
-    if hasattr(account, "dark_mode"):
-        dark_mode = account.dark_mode
-    else:
-        dark_mode = False  # default should be False
-        account.dark_mode = dark_mode
-        account.save()
-
-    background_color, font_color = menu_colors(dark_mode)
-
     pygame.draw.rect(surface, background_color, (0, 0, window_size[0], window_size[1]))
     window_width = window_size[0]
     window_height = window_size[1]
@@ -249,16 +232,13 @@ def draw_map_window(display, surface, window_size, account=None, page=1):
     start_map = (page-1)*maps_per_page
     end_map = min(start_map+maps_per_page, nmaps)
     maps_page = menu_entries()[start_map:end_map]
-    map_rects, maps = display_maps_page(display, surface, account, maps_page, width, height, font_color)
+    map_rects, maps = display_maps_page(display, surface, account, maps_page, width, height)
 
-    # Draw new/load profile buttons
-    x = window_width//3 - 100
+    # Draw new/load profile buttons and the More sign, each under a column of maps
     y = window_height - 100
-    load_account_rect = menu_button(surface, "Load Profile", (x, y), (200, 60))
-    x = window_width*2//3 - 100
-    new_account_rect = menu_button(surface, "New Profile", (x, y), (200, 60))
-
-    more_rect = menu_icon(surface, more_sign(), (100, window_height-70))
+    load_account_rect = menu_button(surface, "Load Profile", (120, y), (width, 60))
+    new_account_rect = menu_button(surface, "New Profile", (360, y), (width, 60))
+    more_rect = menu_icon(surface, more_sign(), (600 + width//2, window_height-70))
 
     rarrow_rect = None
     if nmaps > maps_per_page and (periodic_arrows or npages > page):
@@ -268,21 +248,14 @@ def draw_map_window(display, surface, window_size, account=None, page=1):
     if nmaps > maps_per_page and (periodic_arrows or page > 1):
         larrow_rect = menu_icon(surface, left_img, (50, window_height//2-60))
 
-    if dark_mode:
-        ldmode_image = lightmode_img
-    else:
-        ldmode_image = darkmode_img
-
-    ldmode_rect = menu_icon(surface, ldmode_image, (window_width-70, window_height-70))
-
     display.flip()
-    return map_rects, maps, larrow_rect, rarrow_rect, ldmode_rect, load_account_rect, new_account_rect, more_rect
+    return map_rects, maps, larrow_rect, rarrow_rect, load_account_rect, new_account_rect, more_rect
 
 
 def map_window(display, surface, window_size, account=None):
 
     page = 1
-    map_rects, maps, larrow_rect, rarrow_rect, ldmode_rect, load_account_rect, new_account_rect, more_rect = draw_map_window(display, surface, window_size, account, page)
+    map_rects, maps, larrow_rect, rarrow_rect, load_account_rect, new_account_rect, more_rect = draw_map_window(display, surface, window_size, account, page)
 
     # loop to detect clicks
     noclicks = True
@@ -292,11 +265,11 @@ def map_window(display, surface, window_size, account=None):
         time.sleep(0.02)  # Reduce idle CPU usage
 
         # Redraw when the mouse moves on or off something, to update the highlight
-        clickable = map_rects + [larrow_rect, rarrow_rect, ldmode_rect, load_account_rect, new_account_rect, more_rect]
+        clickable = map_rects + [larrow_rect, rarrow_rect, load_account_rect, new_account_rect, more_rect]
         hovered = [rect for rect in clickable if nav.is_hovered(rect)]
         if hovered != last_hovered:
             last_hovered = hovered
-            map_rects, maps, larrow_rect, rarrow_rect, ldmode_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
+            map_rects, maps, larrow_rect, rarrow_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
 
         for event in pygame.event.get():
             eleft = False
@@ -322,18 +295,13 @@ def map_window(display, surface, window_size, account=None):
                     new_account = new_profile(surface)
                     if new_account is not None:
                         account = new_account
-                    map_rects, maps, larrow_rect, rarrow_rect, ldmode_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
+                    map_rects, maps, larrow_rect, rarrow_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
 
                 if load_account_rect.collidepoint(mouse_pos):
                     new_account = profile_menu(surface)
                     if new_account is not None:
                         account = new_account
-                    map_rects, maps, larrow_rect, rarrow_rect, ldmode_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
-
-                if ldmode_rect.collidepoint(mouse_pos):
-                    account.dark_mode = not account.dark_mode
-                    account.save()
-                    map_rects, maps, larrow_rect, rarrow_rect, ldmode_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
+                    map_rects, maps, larrow_rect, rarrow_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
 
                 if rarrow_rect and rarrow_rect.collidepoint(mouse_pos) or eright:
                     if periodic_arrows:
@@ -341,7 +309,7 @@ def map_window(display, surface, window_size, account=None):
                         page = page + 1 if page < npages else 1
                     else:
                         page += 1
-                    map_rects, maps, larrow_rect, rarrow_rect, ldmode_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
+                    map_rects, maps, larrow_rect, rarrow_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
 
                 if larrow_rect and larrow_rect.collidepoint(mouse_pos) or eleft:
                     if periodic_arrows:
@@ -349,15 +317,15 @@ def map_window(display, surface, window_size, account=None):
                         page = page - 1 if page > 1 else npages
                     else:
                         page -= 1
-                    map_rects, maps, larrow_rect, rarrow_rect, ldmode_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
+                    map_rects, maps, larrow_rect, rarrow_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
 
 
                 if more_rect.collidepoint(mouse_pos) or (event.type == pygame.MOUSEBUTTONDOWN and event.button == 3):
                     # Map maker: a new map from the More screen, or right-click a custom map to edit it
                     data = None
                     if more_rect.collidepoint(mouse_pos):
-                        if more_window(display, surface, window_size, account) != "Map Maker":
-                            map_rects, maps, larrow_rect, rarrow_rect, ldmode_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
+                        if more_window(display, surface, window_size) != "Map Maker":
+                            map_rects, maps, larrow_rect, rarrow_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
                             continue
                     else:
                         map_id = process_click(map_rects, mouse_pos)
@@ -372,7 +340,7 @@ def map_window(display, surface, window_size, account=None):
                         page = (len(map_classes) + names.index(saved["name"])) // maps_per_page + 1
                     nmaps, npages = get_nmaps_npages()
                     page = min(page, npages)
-                    map_rects, maps, larrow_rect, rarrow_rect, ldmode_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
+                    map_rects, maps, larrow_rect, rarrow_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
                     continue
 
                 map_id = process_click(map_rects, mouse_pos)

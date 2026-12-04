@@ -125,7 +125,6 @@ class Account():
         self.maps_aced = []
         self.maps_complete_extended = []  # maps where all levels (beyond the first crown) are done
         self.maps_in_progress = {}
-        self.dark_mode = False
 
     def failed_map(self, gmap):
         self.maps_in_progress.pop(gmap.name, None)
