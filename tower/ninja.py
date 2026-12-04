@@ -75,13 +75,16 @@ class Ninja(Tower):
             self.range = 90
             self.ghostsight = True
         if self.level == 3:
-            self.attack_speed = 35
+            # Alternates between a close strike and throwing a shuriken
+            self.attack_speed = 20
+            self.spawn_attack_factor = 2
+            self.multi_attack = 2  # close strike hits multi_attack + 1, so 3 enemies
             self.image = ninja3_img
             self.cost += self.upgrade_costs[1]
             self.upgrade_name = "Red Reaper"
             self.ghostsight = True
             self.range = 100
-            self.red_damage = 3  # red shuriken - dpeneds on enemy size.
+            self.red_damage = 3  # close strike and red shuriken direct hit
         if self.level == 4:
             # "Reap the whirlwind"
             # different for spawn and non-spawn attacks
@@ -164,7 +167,7 @@ class Ninja(Tower):
         #self.tmp_score_check+=score
         return score, spawn
 
-    def lev4_attack(self, enemies, gmap):
+    def strike_attack(self, enemies, gmap):
         score = 0
         spawn = False
         if self.target and self.attack_timer <= 0:  # why attack_timer here and in update?
@@ -205,8 +208,8 @@ class Ninja(Tower):
 
             # Hits first then spawns shuriken from there
             self.find_target(enemies, gmap)
-            if self.level >= 4:
-                score, spawn = self.lev4_attack(enemies, gmap)
+            if self.level >= 3:
+                score, spawn = self.strike_attack(enemies, gmap)
             else:
                 #self.find_target(enemies, gmap)
                 score, spawn = self.attack()

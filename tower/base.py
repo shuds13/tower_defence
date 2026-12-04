@@ -137,6 +137,7 @@ class Tower:
         self.__dict__ = state
         self.image = self.__class__.image  # Restore the non-picklable attribute
         self.target = None
+        self.viz_persist = 0  # no attack effects left over from when it was saved
         self.load_images()
 
     def load_images(self):
