@@ -191,6 +191,7 @@ class Game():
 
         self.failed = False
         self.game_over = False
+        self.displayed_game_over = False  # show the box again if this try is lost too
         self.level = lev.levels[self.level_num]()  # reset this level (phase num / num_spawned)
         self.lives_highlight = 0
         self.map_complete = False

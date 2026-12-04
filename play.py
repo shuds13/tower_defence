@@ -78,7 +78,7 @@ def reset_game(gmap=None):
     game = Game(initial_money, initial_level, initial_lives, init_last_round_restarts,
                 lev, print_total_money, inset_window, test_setup)
     if gmap is not None:
-        gmap = gmap.__class__()  # Reset map - only needed if removables.
+        gmap = gmap.fresh()  # Reset map - only needed if removables.
         game.set_map(gmap)
         # in case starting at a different level: right track and map layout for that level
         game.reset_level(gmap, pygame.display, window)
@@ -129,6 +129,7 @@ vanish_frames = 45
 restart_round_button = None
 hint_button = None
 close_game_over = None
+round_lost_box = False  # the Game Over box is showing
 crown_continue_button = None  # crown achieved box (after the crown level)
 crown_maps_button = None
 maps_button = None
@@ -227,11 +228,15 @@ while game.running:
                 game.reset_level(gmap, pygame.display, window)
                 projectiles = []
                 opts_restart = False
+                continue  # so the click does not also select a tower under the button
 
             if close_game_over and  nav.is_click_inside_rect(mouse_pos, close_game_over):
                 close_game_over = None
                 game.displayed_game_over = True
-            if opts_play_again or play_again_button and nav.is_click_inside_rect(mouse_pos, play_again_button):
+            replay = opts_play_again or play_again_button and nav.is_click_inside_rect(mouse_pos, play_again_button)
+            if replay and not opts_play_again and restart_round_button:  # the round could still be restarted
+                replay = nav.are_you_sure(pygame.display, window, "This restarts from level 1")
+            if replay:
                 game, gmap = reset_game(gmap=gmap)
                 projectiles = []
                 opts_play_again = False
@@ -241,6 +246,8 @@ while game.running:
                 gmap = select_map()
                 opts_maps = False
                 continue
+            elif round_lost_box:
+                continue  # only the box's buttons respond while it is showing
             else:
                 # Play button starts the level, then pauses and resumes it
                 if start_level_button and nav.is_click_inside_rect(mouse_pos, start_level_button):
@@ -606,22 +613,28 @@ while game.running:
     if game.game_over:  # Game over condition
         font = sys_font(None, 72)
 
-        # Do we want to always bring up window - not if have last round restarts for now
-        if not game.displayed_game_over and (game.map_complete or game.last_round_restarts <= 0):
-            close_game_over = nav.draw_game_over_window(pygame.display, window, game.map_complete, game.aced, game.extended_complete)
-        elif not game.map_complete:
+        round_lost_box = not game.map_complete and not game.displayed_game_over
+        if game.map_complete and not game.displayed_game_over:
+            close_game_over = nav.draw_map_complete_window(window, game.aced, game.extended_complete)
+        elif not game.map_complete and not round_lost_box:
             game_over_text = font.render("Game Over", True, (255, 0, 0))
             text_rect = game_over_text.get_rect(center=((window_size[0] - 100) / 2, window_size[1] / 2 - 50))
             window.blit(game_over_text, text_rect)
 
         # TODO Buttons are not none after start - even if not drawn
         # click only looked for if game_over - you could reset button to None at that point!
-        # Draw the play again button
-        play_again_button, maps_button, restart_round_button = nav.play_button(
-            window, window_size, game
-        )
+        if round_lost_box:
+            restart_round_button, play_again_button, maps_button, close_game_over = nav.draw_round_lost_window(window, game)
+        else:
+            # Side panel buttons, once the box is closed
+            play_again_button, maps_button = nav.play_button(window, window_size)
+            restart_round_button = None
+            if not game.map_complete:
+                restart_round_button = nav.draw_restart_button(window, game, (text_rect.centerx, text_rect.bottom + 35))
         start_level_button = None
     else:
+        round_lost_box = False
+        close_game_over = None
         play_again_button = None
         maps_button = None
         restart_round_button = None

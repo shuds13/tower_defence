@@ -120,6 +120,20 @@ def in_shape(pos, polygon):
     return is_point_inside_bounding_box(pos, bounding_box)
 
 
+def smooth_path(points, samples=10):
+    """A curve through the points (Catmull-Rom), as many short sections."""
+    pts = [points[0]] + list(points) + [points[-1]]
+    out = []
+    for i in range(1, len(pts) - 2):
+        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[i + 1], pts[i + 2]
+        for j in range(samples):
+            t = j / samples
+            out.append(tuple(0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t
+                                    + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t ** 3) for k in (0, 1)))
+    out.append(points[-1])
+    return out
+
+
 class Map():
     round_joints = False  # draw a circle at each path point (smooths curves made of many short sections)
 
@@ -127,6 +141,14 @@ class Map():
         self.alternate_paths = False
         self.font_color = (255, 255, 255)
         self.darkpath = False  # True for dark paths - ninja uses a light shuriken
+
+    def progress_key(self):
+        """What a profile records this map's crowns under"""
+        return self.__class__
+
+    def fresh(self):
+        """A new copy of this map, as at the start (e.g. with removables back)"""
+        return self.__class__()
 
     def paint_features(self, window):
         pass

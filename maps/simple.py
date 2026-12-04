@@ -156,6 +156,7 @@ class Creek(Map):
         self.background_color = (0, 163, 108) #(69, 75, 27) # (53, 94, 59)  # (0, 158, 96)
         self.path_thickness = 20
         self.path_color = (20, 52, 164) # (96, 130, 182) # (178, 190, 181)
+        self.darkpath = True  # dark water, so the ninja throws the light shuriken
 
         #path1 = [(0, 300), (700, 300)]
         #path2 = [(0, 340), (700, 340)]

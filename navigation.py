@@ -50,24 +50,23 @@ def is_click_inside_rect(click_pos, rect):
     return clicked
 
 
-def play_button(window, window_size, game):
+def play_button(window, window_size):
     x = window_size[0] - 190
-    #y = window_size[1] - 100
-    y = window_size[1] - 160
+    y = window_size[1] - 100
     width = 80
     height = 50
-    #draw_border(window, x, y, width, height, 3)
-    if game.last_round_restarts > 0 and not game.map_complete:
-        restart_text = "Restart round (" + str(game.last_round_restarts) + ")"
-        restart_round = draw_button(window, restart_text, (x+15, y), (150, 40), (210, 125, 45), 25)
-    else:
-        restart_round = None
-    y += 60
     replay_button = draw_button(window, "Replay", (x, y), (width, height))
     x += 100
-    #draw_border(window, x, y, width, height, 3)
     maps_button = draw_button(window, "Maps", (x, y), (width, height), (233, 116, 81))
-    return replay_button, maps_button, restart_round
+    return replay_button, maps_button
+
+
+def draw_restart_button(surface, game, pos):
+    """Restart round button centred at pos, or None if no restarts are left"""
+    if game.last_round_restarts <= 0:
+        return None
+    text = f"Restart round ({game.last_round_restarts})"
+    return draw_button(surface, text, (pos[0] - 105, pos[1] - 22), (210, 44), (210, 125, 45), 28)
 
 
 def start_level_button(window, window_size, playing=False):
@@ -476,7 +475,27 @@ def draw_game_complete_window(surface, max_level):
     return close_button
 
 
-def draw_game_over_window(display, surface, map_complete, aced, extended=False):
+def draw_round_lost_window(surface, game):
+    """Box shown when a round is lost. Returns the Restart round (None if no restarts left), Replay, Maps and close buttons."""
+    x, y, width, height = 100, 130, 500, 340
+    centre = x + width // 2
+    draw_border(surface, x, y, width, height, 4, (255, 255, 255))
+    pygame.draw.rect(surface, (48, 25, 52), (x, y, width, height))
+    title = sys_font('Arial', 42, bold=True).render("Game Over", True, (255, 0, 0))
+    surface.blit(title, title.get_rect(midtop=(centre, y + 12)))
+    surface.blit(troll_img, troll_img.get_rect(center=(centre, y + 120)))
+    restart_button = draw_restart_button(surface, game, (centre, y + 222))
+    if restart_button is None:
+        text = sys_font(None, 30).render("No restarts left", True, (255, 255, 255))
+        surface.blit(text, text.get_rect(center=(centre, y + 213)))
+    replay_button = draw_button(surface, "Replay", (centre - 130, y + 270), (115, 44))
+    maps_button = draw_button(surface, "Maps", (centre + 15, y + 270), (115, 44), (233, 116, 81))
+    close_button = cross_img.get_rect(topright=(x + width - 10, y + 10))
+    surface.blit(cross_img, close_button)
+    return restart_button, replay_button, maps_button, close_button
+
+
+def draw_map_complete_window(surface, aced, extended=False):
     #x, y, width, height = 100, 100, 500, 400
     x, y, width, height = 100, 200, 500, 300
 
@@ -502,25 +521,16 @@ def draw_game_over_window(display, surface, map_complete, aced, extended=False):
     #font_title = sys_font(None, 72)
 
 
-    #tmp to test
-    #map_complete = True
-    #aced = True
-
-    if map_complete and extended:
+    if extended:
         return draw_game_complete_window(surface, levels.max_level)
-    if map_complete:
-        color = (25, 25, 112) # dark blue
-        if aced:
-            complete_text = "Map Complete (Aced)!"
-            image = crownace_img
-        else:
-            complete_text = "Map Complete!"
-            image = crown_img
-        game_over_text = font_title.render(complete_text, True, (196, 180, 84))
+    color = (25, 25, 112) # dark blue
+    if aced:
+        complete_text = "Map Complete (Aced)!"
+        image = crownace_img
     else:
-        color = (48, 25, 52)  # purple
-        image = troll_img
-        game_over_text = font_title.render("Game Over", True, (255, 0, 0))
+        complete_text = "Map Complete!"
+        image = crown_img
+    game_over_text = font_title.render(complete_text, True, (196, 180, 84))
 
     pygame.draw.rect(surface, color, (x, y, width, height))
 
