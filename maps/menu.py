@@ -102,7 +102,7 @@ def display_maps_page(display, surface, account, maps_page, width, height, font_
         level_surface = render_level_to_surface(gmap, (700, 600))  # map size without side window
         thumbnail = create_thumbnail(level_surface, (width, height))
         map_image_rect = thumbnail.get_rect(topleft=(x,y))
-        menu_border(surface, map_image_rect, 4 if nav.is_hovered(map_image_rect) else 2)
+        menu_border(surface, map_image_rect, 3 if nav.is_hovered(map_image_rect) else 2)
         surface.blit(thumbnail, (x,y))
 
         maptxt = gmap.name.upper() + " (" + difficulty[gmap.difficulty] + ")"
