@@ -27,20 +27,19 @@ maps_per_page = 6
 
 periodic_arrows = True
 
-border_width = 4
 highlight_color = (214, 158, 46)  # border color while the mouse is over a map or button
 
 
-def menu_border(surface, rect):
+def menu_border(surface, rect, width):
     """Black border, highlighted while the mouse is over rect. Draw before what goes inside it."""
-    nav.draw_border(surface, *rect, border_width, highlight_color if nav.is_hovered(rect) else (0, 0, 0))
+    nav.draw_border(surface, *rect, width, highlight_color if nav.is_hovered(rect) else (0, 0, 0))
 
 
 def menu_button(surface, text, pos, size, *args):
     """Button with a border that highlights"""
     rect = nav.draw_button(surface, text, pos, size, *args)
     inside = surface.subsurface(rect).copy()
-    menu_border(surface, rect)
+    menu_border(surface, rect, 3)
     surface.blit(inside, rect)
     return rect
 
@@ -103,7 +102,7 @@ def display_maps_page(display, surface, account, maps_page, width, height, font_
         level_surface = render_level_to_surface(gmap, (700, 600))  # map size without side window
         thumbnail = create_thumbnail(level_surface, (width, height))
         map_image_rect = thumbnail.get_rect(topleft=(x,y))
-        menu_border(surface, map_image_rect)
+        menu_border(surface, map_image_rect, 4 if nav.is_hovered(map_image_rect) else 2)
         surface.blit(thumbnail, (x,y))
 
         maptxt = gmap.name.upper() + " (" + difficulty[gmap.difficulty] + ")"
