@@ -68,6 +68,7 @@ def render_level_to_surface(gmap, size):
         # Curved paths as in the game, so paths running side by side look solid
         for point in gmap.round_path_points():
             pygame.draw.circle(level_surface, gmap.path_color, point, max(gmap.path_thickness, 10) / 2)
+        gmap.paint_over_path(level_surface)
     else:
         for path in gmap.paths:
             for i in range(len(path) - 1):
