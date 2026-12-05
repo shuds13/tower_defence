@@ -35,6 +35,14 @@ initial_level = 1
 print_total_money = False
 init_last_round_restarts = 5
 restart_testing = False
+unlock_tier5 = False  # testing: tier 5 upgrades without the map's crown (default False)
+
+
+def tier5_unlocked(account, gmap):
+    """Whether tier 5 upgrades are allowed on this map (needs the map's crown)"""
+    return unlock_tier5 or account.has_crown(gmap)
+
+
 print_pos = False
 
 clock = pygame.time.Clock()
@@ -280,7 +288,7 @@ while game.running:
                     # should use object for inset window parameters
                     game.player_money, alert_message, alert_timer, clicked_nav = nav.process_inset_window(
                         mouse_pos, game.towers, game.totems, game.inset_window, upgrade_button, sell_button, target_button, game.player_money,
-                        alert_message, alert_timer, game.game_over, game.level_num, account.has_crown(gmap)
+                        alert_message, alert_timer, game.game_over, game.level_num, tier5_unlocked(account, gmap)
                     )
                 else:
                     removables = gmap.get_removables()
@@ -302,7 +310,7 @@ while game.running:
                             game.inset_window['x'] = game.inset_window['xr']
                         else:
                             game.inset_window['x'] = game.inset_window['xl']
-                        upgrade_button, sell_button, target_button = nav.draw_inset_window(window, game.inset_window, game.player_money, game.level_num, account.has_crown(gmap), game.towers, gmap.barriers())
+                        upgrade_button, sell_button, target_button = nav.draw_inset_window(window, game.inset_window, game.player_money, game.level_num, tier5_unlocked(account, gmap), game.towers, gmap.barriers())
 
             # Place a tower
             else:
@@ -600,7 +608,7 @@ while game.running:
 
     if game.inset_window['active']:
         update_inset_totems(game.inset_window)
-    inset_buttons = nav.draw_inset_window(window, game.inset_window, game.player_money, game.level_num, account.has_crown(gmap), game.towers, gmap.barriers())
+    inset_buttons = nav.draw_inset_window(window, game.inset_window, game.player_money, game.level_num, tier5_unlocked(account, gmap), game.towers, gmap.barriers())
     if inset_buttons is not None:
         # Keep click areas current (e.g. an option line appears after an upgrade)
         upgrade_button, sell_button, target_button = inset_buttons
