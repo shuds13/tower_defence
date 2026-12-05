@@ -64,10 +64,15 @@ def render_level_to_surface(gmap, size):
     #level_surface.blit(background_image, (0, 0))
 
     # Draw the path
-    for path in gmap.paths:
-        for i in range(len(path) - 1):
-            # Increased thickness from 5 to 10, looks better in thumbnails
-            pygame.draw.line(level_surface, gmap.path_color, path[i], path[i + 1], 10)
+    if gmap.round_joints:
+        # Curved paths as in the game, so paths running side by side look solid
+        for point in gmap.round_path_points():
+            pygame.draw.circle(level_surface, gmap.path_color, point, max(gmap.path_thickness, 10) / 2)
+    else:
+        for path in gmap.paths:
+            for i in range(len(path) - 1):
+                # Increased thickness from 5 to 10, looks better in thumbnails
+                pygame.draw.line(level_surface, gmap.path_color, path[i], path[i + 1], 10)
 
     return level_surface
 
