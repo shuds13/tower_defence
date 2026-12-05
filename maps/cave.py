@@ -72,7 +72,7 @@ class Cave(Map):
         super().__init__()
         self.name = "Cave"
         self.round_joints = True
-        self.difficulty = 3
+        self.difficulty = 2
         self.background_color = self.rock_color  # rock outside the cave floor
         self.path_thickness = 22
         self.path_color = (150, 130, 102)

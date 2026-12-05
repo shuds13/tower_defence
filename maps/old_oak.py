@@ -6,7 +6,7 @@ class OldOak(Map):
     def __init__(self):
         super().__init__()
         self.name = "Old Oak"
-        self.difficulty = 2
+        self.difficulty = 3
         self.round_joints = True
         self.background_color = (60, 20, 15)
         self.path_color = (230, 110, 30)
