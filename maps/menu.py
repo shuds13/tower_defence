@@ -23,6 +23,10 @@ left_img =  pygame.transform.flip(right_img, True, False)
 
 maps_per_page = 6
 
+# How the maps evolved, written quietly at the top of each page
+page_titles = {1: "The Original Six", 2: "Removables", 3: "Motion", 4: "Art"}
+user_maps_title = "User Levels"  # on the pages of maps made in the map maker
+
 
 periodic_arrows = True
 
@@ -149,15 +153,29 @@ def display_maps_page(display, surface, account, maps_page, width, height):
     return map_rects, maps
 
 
-def menu_entries():
-    """Everything shown in the map menu: the built-in maps, then custom maps (each makes its map when called)"""
-    return list(map_classes) + [partial(CustomMap, data) for data in load_custom_maps()]
+def chunks(entries):
+    return [entries[i:i + maps_per_page] for i in range(0, len(entries), maps_per_page)]
+
+
+def builtin_pages():
+    return len(chunks(list(map_classes)))
+
+
+def menu_pages():
+    """The maps on each page of the menu: built-in maps, then custom maps starting on a new page.
+    Each entry makes its map when called."""
+    return chunks(list(map_classes)) + chunks([partial(CustomMap, data) for data in load_custom_maps()])
 
 
 def get_nmaps_npages():
-    nmaps = len(menu_entries())
-    npages = nmaps // maps_per_page + (nmaps % maps_per_page > 0)
-    return nmaps, npages
+    pages = menu_pages()
+    return sum(len(page) for page in pages), len(pages)
+
+
+def page_title(page):
+    if page > builtin_pages():
+        return user_maps_title
+    return page_titles.get(page)
 
 
 @lru_cache
@@ -228,6 +246,10 @@ def draw_map_window(display, surface, window_size, account=None, page=1):
     map_menu_text = font_title.render("Choose a map", True, font_color)
     map_menu_rect = map_menu_text.get_rect(center=(window_width//2, 20))
     surface.blit(map_menu_text, map_menu_rect.topleft)
+    if page_title(page):
+        page_font = sys_font('georgia,dejavuserif,notoserif,serif', 24, italic=True)
+        page_text = page_font.render(page_title(page), True, (128, 140, 152))
+        surface.blit(page_text, page_text.get_rect(midright=(782, 22)))
 
     #loop and call
     width = 180
@@ -235,9 +257,7 @@ def draw_map_window(display, surface, window_size, account=None, page=1):
 
     nmaps, npages = get_nmaps_npages()
 
-    start_map = (page-1)*maps_per_page
-    end_map = min(start_map+maps_per_page, nmaps)
-    maps_page = menu_entries()[start_map:end_map]
+    maps_page = menu_pages()[page-1]
     map_rects, maps = display_maps_page(display, surface, account, maps_page, width, height)
 
     # Draw new/load profile buttons and the More sign, each under a column of maps
@@ -343,7 +363,7 @@ def map_window(display, surface, window_size, account=None):
                     if saved is not None and saved["name"] in [d["name"] for d in load_custom_maps()]:
                         # Show the page with the saved map
                         names = [d["name"] for d in load_custom_maps()]
-                        page = (len(map_classes) + names.index(saved["name"])) // maps_per_page + 1
+                        page = builtin_pages() + names.index(saved["name"]) // maps_per_page + 1
                     nmaps, npages = get_nmaps_npages()
                     page = min(page, npages)
                     map_rects, maps, larrow_rect, rarrow_rect, _, _, _ = draw_map_window(display, surface, window_size, account, page)
