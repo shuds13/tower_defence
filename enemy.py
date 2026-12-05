@@ -62,6 +62,19 @@ def make_goo(rx, ry, seed, alpha=175):
     return small, (cx, cy)
 
 
+_distances_left = {}  # id(path): (path, distances left), the path is kept so its id is not reused
+
+
+def distance_left_after(path):
+    """For each point of path, the distance along the path from there to the end (worked out once per path)"""
+    if id(path) not in _distances_left:
+        left = [0.0]
+        for a, b in zip(path[::-1], path[-2::-1]):
+            left.append(left[-1] + math.dist(a, b))
+        _distances_left[id(path)] = (path, left[::-1])
+    return _distances_left[id(path)][1]
+
+
 class Enemy:
     health = 1
     spawn = False
@@ -97,6 +110,12 @@ class Enemy:
         self.glue_reset()
         self.distance = 0
         self.spawn_sep = 2
+        self.left_after = distance_left_after(path)
+
+    def distance_left(self):
+        """How far along the path the enemy still has to go"""
+        i = min(self.path_index + 1, len(self.path) - 1)
+        return math.dist(self.position, self.path[i]) + self.left_after[i]
 
     def glue_reset(self):
         self.slow_factor = 1

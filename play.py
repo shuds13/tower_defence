@@ -400,8 +400,8 @@ while game.running:
         # May not need both conditions as reached_end is set to True when killed
         game.enemies = [enemy for enemy in game.enemies if enemy.health > 0 and not enemy.reached_end]
 
-        # Single reorder to keep targeting first
-        game.enemies.sort(key=lambda x: x.distance, reverse=True)
+        # Single reorder to keep targeting first: the enemy with least distance left is first
+        game.enemies.sort(key=lambda enemy: enemy.distance_left())
 
         # Check win condition
         if not game.enemies and game.lives > 0 and game.level.done():
