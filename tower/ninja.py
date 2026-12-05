@@ -5,24 +5,24 @@ from .base import Tower
 from .cannon import explosionMini_img
 
 ninja_img = load_image('images/ninja.png')
-ninja_img = pygame.transform.scale(ninja_img, (50, 50))
+ninja_img = pygame.transform.smoothscale(ninja_img, (50, 50))
 ninja2_img = load_image('images/ninja2.png')
-ninja2_img = pygame.transform.scale(ninja2_img, (50, 50))
+ninja2_img = pygame.transform.smoothscale(ninja2_img, (50, 50))
 ninja3_img = load_image('images/ninja3.png')
-ninja3_img = pygame.transform.scale(ninja3_img, (50, 50))
+ninja3_img = pygame.transform.smoothscale(ninja3_img, (50, 50))
 ninja4_img = load_image('images/ninja4.png')
-ninja4_img = pygame.transform.scale(ninja4_img, (50, 50))
+ninja4_img = pygame.transform.smoothscale(ninja4_img, (50, 50))
 ninja5_img = load_image('images/ninja5.png')  # trial art
 ninja5_card_img = ninja5_img  # full size, for the tower card
 ninja5_img = pygame.transform.smoothscale(ninja5_img, (46, 60))
 
 shuriken_img = load_image('images/shuriken.png')
-shuriken_img = pygame.transform.scale(shuriken_img, (25, 25))
+shuriken_img = pygame.transform.smoothscale(shuriken_img, (25, 25))
 shuriken_img2 = shuriken_img
 shuriken_img3 = shuriken_img
 shuriken_img4 = shuriken_img
 shuriken_dark_img = load_image('images/shuriken_darkpath.png')
-shuriken_dark_img = pygame.transform.scale(shuriken_dark_img, (25, 25))
+shuriken_dark_img = pygame.transform.smoothscale(shuriken_dark_img, (25, 25))
 shuriken_red_img = load_image('images/shuriken_red.png')
 shuriken_red_img = pygame.transform.smoothscale(shuriken_red_img, (30, 30))
 

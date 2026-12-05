@@ -3,28 +3,28 @@ import pygame
 from assets import load_image
 from .base import Tower
 
-cannon_img = load_image('images/cannon.png')
-cannon_img = pygame.transform.scale(cannon_img, (50, 50))
-cannon_img_ingame = pygame.transform.scale(cannon_img, (70, 70))
+cannon_img_full = load_image('images/cannon.png')
+cannon_img = pygame.transform.smoothscale(cannon_img_full, (50, 50))
+cannon_img_ingame = pygame.transform.smoothscale(cannon_img_full, (70, 70))  # from the full picture, not the 50 x 50 one
 cannon2_img = load_image('images/cannon2.png')
-cannon2_img = pygame.transform.scale(cannon2_img, (70, 70))
+cannon2_img = pygame.transform.smoothscale(cannon2_img, (70, 70))
 cannon3_img = load_image('images/cannon3.png')
-cannon3_img = pygame.transform.scale(cannon3_img, (75, 75))
+cannon3_img = pygame.transform.smoothscale(cannon3_img, (75, 75))
 cannon4_img = load_image('images/cannon4.png')
-cannon4_img = pygame.transform.scale(cannon4_img, (80, 80))
+cannon4_img = pygame.transform.smoothscale(cannon4_img, (80, 80))
 
 cannonball_img = load_image('images/cannonball.png')
-cannonball1_img = pygame.transform.scale(cannonball_img, (25, 25))
-cannonball2_img = pygame.transform.scale(cannonball_img, (32, 32))
-cannonball3_img = pygame.transform.scale(cannonball_img, (38, 38))
-cannonball4_img = pygame.transform.scale(cannonball_img, (45, 45))
+cannonball1_img = pygame.transform.smoothscale(cannonball_img, (25, 25))
+cannonball2_img = pygame.transform.smoothscale(cannonball_img, (32, 32))
+cannonball3_img = pygame.transform.smoothscale(cannonball_img, (38, 38))
+cannonball4_img = pygame.transform.smoothscale(cannonball_img, (45, 45))
 
 explosion_img = load_image('images/explosion.png')
-explosion1_img = pygame.transform.scale(explosion_img, (80, 80))
-explosion2_img = pygame.transform.scale(explosion_img, (90, 90))
-explosion3_img = pygame.transform.scale(explosion_img, (100, 100))
-explosion4_img = pygame.transform.scale(explosion_img, (110, 110))
-explosionMini_img = pygame.transform.scale(explosion_img, (50, 50))
+explosion1_img = pygame.transform.smoothscale(explosion_img, (80, 80))
+explosion2_img = pygame.transform.smoothscale(explosion_img, (90, 90))
+explosion3_img = pygame.transform.smoothscale(explosion_img, (100, 100))
+explosion4_img = pygame.transform.smoothscale(explosion_img, (110, 110))
+explosionMini_img = pygame.transform.smoothscale(explosion_img, (50, 50))
 
 
 # some ideas names

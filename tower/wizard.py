@@ -5,13 +5,13 @@ from assets import load_image
 from .base import Tower
 
 wizard_img = load_image('images/wizard.png')
-wizard_img = pygame.transform.scale(wizard_img, (50, 50))
+wizard_img = pygame.transform.smoothscale(wizard_img, (50, 50))
 wizard2_img = load_image('images/wizard2.png')
-wizard2_img = pygame.transform.scale(wizard2_img, (55, 55))
+wizard2_img = pygame.transform.smoothscale(wizard2_img, (55, 55))
 wizard3_img = load_image('images/wizard3.png')
-wizard3_img = pygame.transform.scale(wizard3_img, (60, 60))
+wizard3_img = pygame.transform.smoothscale(wizard3_img, (60, 60))
 wizard4_img = load_image('images/wizard4.png')
-wizard4_img = pygame.transform.scale(wizard4_img, (58, 60))
+wizard4_img = pygame.transform.smoothscale(wizard4_img, (58, 60))
 
 
 # Possible level names Arch Mage, Enchanter, Sorceror, Mage (Sorceror sounds evil to me)
