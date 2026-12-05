@@ -1,17 +1,17 @@
 import random
 import pygame
-from assets import load_image
+from assets import load_image, sprite
 from .base import Tower
 
 totem_img_full = load_image('images/totem.png')
-totem_img = pygame.transform.smoothscale(totem_img_full, (50, 50))
-totem_img_ingame = pygame.transform.smoothscale(totem_img_full, (70, 70))  # from the full picture, not the 50 x 50 one
+totem_img = sprite(totem_img_full, (50, 50))
+totem_img_ingame = sprite(totem_img_full, (70, 70))  # from the full picture, not the 50 x 50 one
 totem2_img = load_image('images/totem2.png')
-totem2_img = pygame.transform.smoothscale(totem2_img, (73, 73))
+totem2_img = sprite(totem2_img, (73, 73))
 totem3_img = load_image('images/totem3.png')
-totem3_img = pygame.transform.smoothscale(totem3_img, (80, 80))
+totem3_img = sprite(totem3_img, (80, 80))
 totem4_img = load_image('images/totem4.png')
-totem4_img = pygame.transform.smoothscale(totem4_img, (90, 90))
+totem4_img = sprite(totem4_img, (90, 90))
 
 
 # Maybe the Demons need more than ghost sight - 3rd level wizard or 3rd level totem.

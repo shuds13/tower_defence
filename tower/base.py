@@ -1,3 +1,4 @@
+from assets import card_versions
 import math
 import pygame
 
@@ -149,7 +150,7 @@ class Tower:
 
     def card_picture(self):
         """Picture for the tower card; can be a larger version of the game image"""
-        return self.image
+        return card_versions.get(self.image, self.image)
 
     @classmethod
     def level_names(cls):

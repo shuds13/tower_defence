@@ -2,19 +2,19 @@ import math
 import random
 import pygame
 import sounds
-from assets import load_image
+from assets import load_image, sprite
 from .base import Tower
 
 burger_img = load_image('images/burger.png')
-burger_img = pygame.transform.smoothscale(burger_img, (50, 50))
+burger_img = sprite(burger_img, (50, 50))
 burger2_img = load_image('images/burger2.png')
-burger2_img = pygame.transform.smoothscale(burger2_img, (52, 52))
+burger2_img = sprite(burger2_img, (52, 52))
 burger3_img = load_image('images/burger3.png')
-burger3_img = pygame.transform.smoothscale(burger3_img, (55, 55))
+burger3_img = sprite(burger3_img, (55, 55))
 burger4_img = load_image('images/burger4.png')
-burger4_img = pygame.transform.smoothscale(burger4_img, (60, 60))
+burger4_img = sprite(burger4_img, (60, 60))
 burger5_img = load_image('images/burger_king.png')  # trying the Burger King image (also used by the enemy)
-burger5_img = pygame.transform.smoothscale(burger5_img, (90, 90))  # image is narrow, so drawn larger to look bigger than the Whopper
+burger5_img = sprite(burger5_img, (90, 90))  # image is narrow, so drawn larger to look bigger than the Whopper
 splat_img = load_image('images/splat.png')
 
 

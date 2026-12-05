@@ -1,18 +1,18 @@
 import pygame
 import sounds
-from assets import load_image
+from assets import load_image, sprite
 from .base import Tower
 
 fighter_img = load_image('images/tower1.png')
-fighter_img = pygame.transform.smoothscale(fighter_img, (50, 50))
+fighter_img = sprite(fighter_img, (50, 50))
 fighter2_img = load_image('images/tower1_lev2.png')
-fighter2_img = pygame.transform.smoothscale(fighter2_img, (50, 50))
+fighter2_img = sprite(fighter2_img, (50, 50))
 fighter3_img = load_image('images/tower1_lev3.png')
-fighter3_img = pygame.transform.smoothscale(fighter3_img, (55, 55))
+fighter3_img = sprite(fighter3_img, (55, 55))
 fighter4_img = load_image('images/tower1_lev4.png')
-fighter4_img = pygame.transform.smoothscale(fighter4_img, (60, 60))
+fighter4_img = sprite(fighter4_img, (60, 60))
 fighter5_img = load_image('images/tower1_lev5.png')  # placeholder art
-fighter5_img = pygame.transform.smoothscale(fighter5_img, (64, 64))
+fighter5_img = sprite(fighter5_img, (64, 64))
 
 
 class Fighter(Tower):

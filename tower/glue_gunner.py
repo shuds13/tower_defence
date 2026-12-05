@@ -2,18 +2,18 @@ import math
 import random
 import pygame
 import sounds
-from assets import load_image
+from assets import load_image, sprite
 from enemy import GOO_FILL, GOO_SHINE, make_goo
 from .base import Tower
 
 gluegun_img = load_image('images/glue_gun.png')
-gluegun_img = pygame.transform.smoothscale(gluegun_img, (50, 50))
+gluegun_img = sprite(gluegun_img, (50, 50))
 gluegun2_img = load_image('images/glue_gun2.png')
-gluegun2_img = pygame.transform.smoothscale(gluegun2_img, (50, 50))
+gluegun2_img = sprite(gluegun2_img, (50, 50))
 gluegun3_img = load_image('images/glue_gun3.png')
-gluegun3_img = pygame.transform.smoothscale(gluegun3_img, (50, 50))
+gluegun3_img = sprite(gluegun3_img, (50, 50))
 gluegun4_img = load_image('images/glue_gun4.png')
-gluegun4_img = pygame.transform.smoothscale(gluegun4_img, (55, 55))
+gluegun4_img = sprite(gluegun4_img, (55, 55))
 gluegun5_img = load_image('images/glue_gun5.png')  # trial art
 gluegun5_img = pygame.transform.smoothscale(gluegun5_img, (53, 75))
 
