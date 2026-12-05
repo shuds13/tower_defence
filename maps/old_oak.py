@@ -40,6 +40,7 @@ class OldOak(Map):
         self.background_color = (34, 30, 52)
         self.path_color = self.bark
         self.path_thickness = 18
+        self.darkpath = True  # dark bark, so the ninja throws the light shuriken
         # Enemies take turns between the branches
         self.paths = [smooth_path(points) for points in [
             [(0, 163), (165, 178), (160, 306), (282, 453), (345, 470), (345, 600)],
