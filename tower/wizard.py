@@ -26,14 +26,14 @@ class Wizard(Tower):
     image = wizard_img
     range = 120
     max_level = 5
-    crown_levels = (5,)  # Starcaller needs the map's crown
+    crown_levels = (5,)  # The Ancient needs the map's crown
     target_modes = ("first", "strong", "last", "close")
 
     # Starfall (tier 5): cast with its button, then a long wait that carries over between rounds
     starfall_frames = 150  # how long the stars keep falling (60 frames is 1 second at normal speed)
     starfall_every = 5  # frames between strikes
     starfall_damage = 3  # per strike, times the enemy's size; every enemy on the map is struck
-    starfall_cooldown_frames = 7200  # wait before it can be cast again (2 minutes of play at normal speed)
+    starfall_cooldown_frames = 3600  # wait before it can be cast again (1 minute at normal speed)
     starfall_timer = 0  # class defaults also cover wizards loaded from saves made before tier 5
     starfall_cooldown = 0
 
@@ -48,7 +48,7 @@ class Wizard(Tower):
         self.cloud_freq = 4
         self.attack_count = 0
         self.cloud_attack = False
-        self.upgrade_costs = [200, 600, 1400, 5500]
+        self.upgrade_costs = [200, 600, 1400, 6000]
         self.beam_width = 6
         self.ghostsight = True
         self.max_attacks = 2
@@ -61,11 +61,10 @@ class Wizard(Tower):
 
     def __setstate__(self, state):
         super().__setstate__(state)
-        # Wizards saved before tier 5 existed
-        if len(self.upgrade_costs) < 4:
-            self.upgrade_costs = self.upgrade_costs + [5500]
+        # Wizards saved before tier 5 existed, or before its price changed
+        self.upgrade_costs = self.upgrade_costs[:3] + [6000]
         if self.level == 4:
-            self.upgrade_name = "Starcaller"
+            self.upgrade_name = "The Ancient"
         self.strikes = []
 
     def load_images(self):
@@ -116,7 +115,7 @@ class Wizard(Tower):
             self.beam_width = 9
             self.max_attacks = 5
             self.max_cloud_attacks = 45
-            self.upgrade_name = "Starcaller"
+            self.upgrade_name = "The Ancient"
         if self.level == 5:
             self.attack_speed = 4
             self.damage = 4
@@ -146,7 +145,7 @@ class Wizard(Tower):
         return self.cloud_attack
 
     def _is_multi_attack(self):
-        # The Starcaller's bolts always fork to several enemies
+        # The Ancient's bolts always fork to several enemies
         if self.level >= 5 or self.attack_count % self.cloud_freq == 2:
             self.multi_attack = True
         else:

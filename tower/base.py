@@ -149,7 +149,7 @@ class Tower:
         pass
 
     def draw_over_enemies(self, window):
-        """Effects drawn on top of the enemies (e.g. the Starcaller's starfall)"""
+        """Effects drawn on top of the enemies (e.g. the tier 5 wizard's starfall)"""
         pass
 
     def card_picture(self):

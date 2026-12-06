@@ -114,7 +114,7 @@ def draw_surge_button(surface, burger, inset):
 
 
 def draw_starfall_button(surface, wizard, inset, slot=0):
-    """Starcaller button, bottom left of the map beside any Burger King button (moved right if the
+    """Starfall button, bottom left of the map beside any Burger King button (moved right if the
     tower box is open there). Shows ready, falling or the long wait before it can be cast again."""
     size = 50
     x, y = 10 + slot * (size + 12), 540

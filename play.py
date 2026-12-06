@@ -142,7 +142,7 @@ crown_continue_button = None  # crown achieved box (after the crown level)
 crown_maps_button = None
 maps_button = None
 surge_button = None  # shown when the Burger King is set to manual surge
-starfall_button = None  # shown when there is a Starcaller (tier 5 wizard)
+starfall_button = None  # shown when there is a tier 5 wizard
 
 opts_play_again = False
 opts_maps = False
