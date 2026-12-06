@@ -19,6 +19,21 @@ wizard5_img = sprite(wizard5_img, (55, 66))
 
 # Possible level names Arch Mage, Enchanter, Sorceror, Mage (Sorceror sounds evil to me)
 # Why did a make default cloud attack 2 damage - thats crazy.
+_sky_glow = []
+
+
+def sky_glow():
+    """A round gold glow, brightest in the middle, made once and stretched to size"""
+    if not _sky_glow:
+        size = 128
+        glow = pygame.Surface((size, size), pygame.SRCALPHA)
+        for r in range(size // 2, 0, -1):
+            k = 1 - r / (size // 2)
+            pygame.draw.circle(glow, (255, round(185 + 70 * k), round(50 + 170 * k), round(255 * min(1, 1.6 * k) ** 1.2)), (size // 2, size // 2), r)
+        _sky_glow.append(glow)
+    return _sky_glow[0]
+
+
 class Wizard(Tower):
 
     price = 125
@@ -281,6 +296,7 @@ class Wizard(Tower):
                 spread = half_width * (sy - top) / max(sy, 1)  # the cone widens as it rises
                 pygame.draw.polygon(light, (*color, round(alpha * fade)), [(sx - 2, sy), (sx + 2, sy), (sx + spread, top), (sx - spread, top)])
             window.blit(light, (0, 0))
+        self.draw_sky_flash(window, sx, age - 4)  # the beam reaches the sky after 4 frames
         if age < flash_frames:
             t = age / flash_frames
             flash = pygame.Surface((700, 600), pygame.SRCALPHA)
@@ -288,6 +304,18 @@ class Wizard(Tower):
             window.blit(flash, (0, 0))
             pygame.draw.circle(window, (255, 255, 230), (sx, sy), 12 + 40 * t, 3)
             pygame.draw.circle(window, (255, 255, 255), (sx, sy), 14 * (1 - t) + 5)
+
+    def draw_sky_flash(self, window, x, age):
+        """Gold light bursting out across the top of the sky where the beam hits it"""
+        spread_frames, glow_frames = 10, 45
+        if age < 0 or age >= glow_frames:
+            return
+        t = min(1, (age + 1) / spread_frames)
+        rx, ry = round(60 + 840 * t), round(40 + 190 * t)  # spreads out along the sky
+        brightness = 1 if age < spread_frames else 1 - (age - spread_frames) / (glow_frames - spread_frames)
+        glow = pygame.transform.smoothscale(sky_glow(), (2 * rx, 2 * ry))
+        glow.fill((255, 255, 255, round(255 * brightness)), special_flags=pygame.BLEND_RGBA_MULT)
+        window.blit(glow, (x - rx, -ry))
 
     def attack_animate(self, window):
         staff_position = self.get_staff_pos()
