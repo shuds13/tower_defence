@@ -304,34 +304,34 @@ class Level32(Level):
 class Level33(Level):
     def __init__(self):
         Level.__init__(self)
-        self.num_enemies = 3
-        self.spawn_intervals = [30]
-        self.phase_counts = [3]
-        self.enemy_types = [15]
-
-#class Level33(Level):
-    #def __init__(self):
-        #Level.__init__(self)
-        #self.num_enemies = 75
-        #self.spawn_intervals = [1, 10, 20]
-        #self.phase_counts = [25, 50, 75]
-        #self.enemy_types = [2, 102, 104]
-
-class Level34(Level):
-    def __init__(self):
-        Level.__init__(self)
         self.num_enemies = 51
         self.spawn_intervals = [2, 3, 10, 20]
         self.phase_counts = [22, 35, 50, 51]
         self.enemy_types = [3,2,4, 13]
 
-class Level35(Level):
+class Level34(Level):
     def __init__(self):
         Level.__init__(self)
         self.num_enemies = 50
         self.spawn_intervals = [14,14]
         self.phase_counts = [20, 50]
         self.enemy_types = [2, 10]
+
+class Level35(Level):
+    def __init__(self):
+        Level.__init__(self)
+        self.num_enemies = 3
+        self.spawn_intervals = [30]
+        self.phase_counts = [3]
+        self.enemy_types = [15]
+
+#class Level35(Level):
+    #def __init__(self):
+        #Level.__init__(self)
+        #self.num_enemies = 75
+        #self.spawn_intervals = [1, 10, 20]
+        #self.phase_counts = [25, 50, 75]
+        #self.enemy_types = [2, 102, 104]
 
 # Test dense reds or blues
 class Level36(Level):
