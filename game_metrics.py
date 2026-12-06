@@ -226,7 +226,7 @@ class Game():
         elif self.level_num < 70:
             self.money_per_hit = 0.15
         else:
-            self.money_per_hit = 0.1
+            self.money_per_hit = 0.08 #0.1
 
         #print(f"{self.money_per_hit=}")
 
