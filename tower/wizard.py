@@ -3,7 +3,7 @@ import random
 import pygame
 import sounds
 from assets import load_image, sprite
-from .base import Tower
+from .base import Tower, shade_hidden
 
 wizard_img = load_image('images/wizard.png')
 wizard_img = sprite(wizard_img, (50, 50))
@@ -36,6 +36,7 @@ class Wizard(Tower):
     starfall_cooldown_frames = 3600  # wait before it can be cast again (1 minute at normal speed)
     starfall_timer = 0  # class defaults also cover wizards loaded from saves made before tier 5
     starfall_cooldown = 0
+    sight_barriers = ()  # barriers last seen when targeting, to cut out of the orb
 
     def __init__(self, position):
         super().__init__(position)
@@ -161,12 +162,21 @@ class Wizard(Tower):
         elif cloud_type == 3:
             return 255, 200, 40
 
-    def create_cloud(self, radius):
-        c1, c2, c3 = self.get_color(self.cloud_type)
-        c_alpha = 128
+    def draw_cloud(self, window, radius, alpha):
+        """The orb, fainter where barriers hide enemies from the wizard (they are not hit there)"""
+        radius = int(radius)
+        if radius <= 0:
+            return
+        color = self.get_color(self.cloud_type)
         cloud = pygame.Surface((radius*2, radius*2), pygame.SRCALPHA)
-        pygame.draw.circle(cloud, (c1, c2, c3, c_alpha), (radius, radius), radius)
-        return cloud
+        pygame.draw.circle(cloud, (*color, alpha), (radius, radius), radius)
+        offset = (self.position[0] - radius, self.position[1] - radius)
+        shade_hidden(cloud, self.position, radius, self.sight_barriers, offset, (*color, alpha // 2))
+        # Trim the faint parts to the circle
+        mask = pygame.Surface((radius*2, radius*2), pygame.SRCALPHA)
+        pygame.draw.circle(mask, (255, 255, 255, 255), (radius, radius), radius)
+        cloud.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+        window.blit(cloud, offset)
 
     def draw_lightning(self, screen, start_pos, end_pos, divisions, color):
         if divisions == 0:
@@ -182,12 +192,7 @@ class Wizard(Tower):
         # Currently only cloud persists - could also change in size/color etc
         # TODO avoid duplication
         radius = max(0, self.current_range() - 100//self.viz_persist)
-        c1, c2, c3 = self.get_color(self.cloud_type)
-        c_alpha = max(128 - 5*self.viz_persist, 0)
-        cloud = pygame.Surface((radius*2, radius*2), pygame.SRCALPHA)
-        pygame.draw.circle(cloud, (c1, c2, c3, c_alpha), (radius, radius), radius)
-        cloud_rect = cloud.get_rect(center=self.position)
-        window.blit(cloud, cloud_rect)
+        self.draw_cloud(window, radius, max(128 - 5*self.viz_persist, 0))
         if self.viz_persist > 0 and self.animating:
             self.viz_persist -= 1
 
@@ -266,9 +271,7 @@ class Wizard(Tower):
     def attack_animate(self, window):
         staff_position = self.get_staff_pos()
         if self.cloud_attack:
-            cloud = self.create_cloud(self.current_range())
-            cloud_rect = cloud.get_rect(center=self.position)
-            window.blit(cloud, cloud_rect)
+            self.draw_cloud(window, self.current_range(), 128)
             pygame.draw.circle(window, (255, 0, 0), staff_position, 15)  # Tower
             self.viz_persist = 5
         else:
@@ -289,6 +292,7 @@ class Wizard(Tower):
     # Improve efficiency - cloud and multi-attack basically same
     def find_target(self, enemies, gmap):
         # Only place to call function - elsewhere just check self.cloud_attack
+        self.sight_barriers = gmap.barriers()  # for drawing the orb
         if self._is_cloud_attack():
             tmp_target = []
             self.target = []
