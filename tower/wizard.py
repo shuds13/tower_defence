@@ -250,6 +250,7 @@ class Wizard(Tower):
             window.blit(glow, (0, 0))
             pygame.draw.circle(window, (255, 240, 180), self.get_staff_pos(), 9 + (self.starfall_timer // 3) % 4)
             pygame.draw.circle(window, (255, 255, 255), self.get_staff_pos(), 5)
+            self.draw_cast(window, self.__class__.starfall_frames - self.starfall_timer)
         fall = 8  # frames a star takes to come down
         for x, y, age in self.strikes:
             if age < fall:
@@ -267,6 +268,26 @@ class Wizard(Tower):
                     pygame.draw.line(window, (255, 255, 220), (x, y), (x + math.cos(a) * (4 + 3 * k), y + math.sin(a) * (4 + 3 * k)), 2)
         if self.animating:
             self.strikes = [(x, y, age + 1) for x, y, age in self.strikes if age < fall + 5]
+
+    def draw_cast(self, window, age):
+        """The start of a starfall: a flash at the staff and a cone of light shooting up into the sky"""
+        beam_frames, flash_frames = 30, 8
+        sx, sy = self.get_staff_pos()
+        if age < beam_frames:
+            fade = 1 if age < beam_frames // 2 else 1 - (age - beam_frames // 2) / (beam_frames - beam_frames // 2)
+            top = sy * (1 - min(1, (age + 1) / 5))  # reaches the top of the sky in 5 frames
+            light = pygame.Surface((700, 600), pygame.SRCALPHA)
+            for half_width, color, alpha in ((70, (255, 210, 90), 70), (36, (255, 235, 160), 110), (12, (255, 255, 240), 200)):
+                spread = half_width * (sy - top) / max(sy, 1)  # the cone widens as it rises
+                pygame.draw.polygon(light, (*color, round(alpha * fade)), [(sx - 2, sy), (sx + 2, sy), (sx + spread, top), (sx - spread, top)])
+            window.blit(light, (0, 0))
+        if age < flash_frames:
+            t = age / flash_frames
+            flash = pygame.Surface((700, 600), pygame.SRCALPHA)
+            flash.fill((255, 250, 220, round(110 * (1 - t))))
+            window.blit(flash, (0, 0))
+            pygame.draw.circle(window, (255, 255, 230), (sx, sy), 12 + 40 * t, 3)
+            pygame.draw.circle(window, (255, 255, 255), (sx, sy), 14 * (1 - t) + 5)
 
     def attack_animate(self, window):
         staff_position = self.get_staff_pos()
