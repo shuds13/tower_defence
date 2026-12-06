@@ -220,7 +220,7 @@ class Wizard(Tower):
                         multiplier = 2
                     else:
                         multiplier = 1
-                    if self.cloud_type == 2:
+                    if self.cloud_attack and self.cloud_type == 2:  # cyan cloud only, not the multi bolt after it
                         multiplier += 1
                     score += target.take_damage(self.damage * multiplier)
             else:
