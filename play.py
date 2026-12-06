@@ -15,7 +15,7 @@ window_size = (900, 600)
 window = pygame.display.set_mode(window_size)
 
 from enemy import Enemy
-from tower import Tower, tower_types, Totem, CannonBall, Burger, draw_sight
+from tower import Tower, tower_types, Totem, CannonBall, Burger, Wizard, draw_sight
 import placements as place
 import navigation as nav
 import levels as lev
@@ -142,6 +142,7 @@ crown_continue_button = None  # crown achieved box (after the crown level)
 crown_maps_button = None
 maps_button = None
 surge_button = None  # shown when the Burger King is set to manual surge
+starfall_button = None  # shown when there is a Starcaller (tier 5 wizard)
 
 opts_play_again = False
 opts_maps = False
@@ -176,6 +177,10 @@ def update_inset_totems(inset_window):
 def manual_surge_burger():
     """The tier 5 Burger set to manual surge, if there is one (only one tier 5 of each allowed)."""
     return next((t for t in game.towers if isinstance(t, Burger) and t.level >= 5 and t.surge_mode == "manual"), None)
+
+def starcaller():
+    """The tier 5 Wizard, if there is one (only one tier 5 of each allowed)."""
+    return next((t for t in game.towers if isinstance(t, Wizard) and t.level >= 5), None)
 
 def show_tower_info(inset_window):
     for tower in game.towers:
@@ -226,6 +231,12 @@ while game.running:
                 burger = manual_surge_burger()
                 if game.active and not paused and burger is not None and burger.surge_ready():
                     burger.start_surge()
+                continue
+
+            if starfall_button and starfall_button.collidepoint(mouse_pos):
+                wizard = starcaller()
+                if game.active and not paused and wizard is not None and wizard.starfall_ready():
+                    wizard.start_starfall()
                 continue
 
             gmap.background_mod(mouse_pos, window)
@@ -546,6 +557,10 @@ while game.running:
                 tower.attack_animate(window)
         for projectile in projectiles:
             projectile.attack_animate(window)
+    window.set_clip(pygame.Rect(0, 0, side_panel_rect.x, window_size[1]))  # effects stay off the side panel
+    for tower in game.towers:
+        tower.draw_over_enemies(window)
+    window.set_clip(None)
 
     projectiles = [p for p in projectiles if p.active]
 
@@ -616,6 +631,8 @@ while game.running:
     # Manual surge button (only during a round, so it does not clash with the hint box)
     burger = manual_surge_burger()
     surge_button = nav.draw_surge_button(window, burger, game.inset_window) if burger is not None and game.active else None
+    wizard = starcaller()
+    starfall_button = nav.draw_starfall_button(window, wizard, game.inset_window, slot=1 if surge_button else 0) if wizard is not None and game.active else None
 
     if game.crown_popup:
         crown_continue_button, crown_maps_button = nav.draw_crown_window(window, game.aced)

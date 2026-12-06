@@ -1,7 +1,7 @@
 from .base import Tower, line_intersects_rect, draw_sight
 from .fighter import Fighter
 from .burger import Burger, burger5_img
-from .wizard import Wizard
+from .wizard import Wizard, wizard5_img
 from .glue_gunner import GlueGunner
 from .totem import Totem
 from .cannon import Cannon, CannonBall

@@ -1,6 +1,7 @@
 import math
 import random
 import pygame
+import sounds
 from assets import load_image, sprite
 from .base import Tower
 
@@ -12,6 +13,8 @@ wizard3_img = load_image('images/wizard3.png')
 wizard3_img = sprite(wizard3_img, (60, 60))
 wizard4_img = load_image('images/wizard4.png')
 wizard4_img = sprite(wizard4_img, (58, 60))
+wizard5_img = load_image('images/wizard5.png')
+wizard5_img = sprite(wizard5_img, (55, 66))
 
 
 # Possible level names Arch Mage, Enchanter, Sorceror, Mage (Sorceror sounds evil to me)
@@ -22,8 +25,17 @@ class Wizard(Tower):
     name = 'Wizard'
     image = wizard_img
     range = 120
-    max_level = 4
+    max_level = 5
+    crown_levels = (5,)  # Starcaller needs the map's crown
     target_modes = ("first", "strong", "last", "close")
+
+    # Starfall (tier 5): cast with its button, then a long wait that carries over between rounds
+    starfall_frames = 150  # how long the stars keep falling (60 frames is 1 second at normal speed)
+    starfall_every = 5  # frames between strikes
+    starfall_damage = 3  # per strike, times the enemy's size; every enemy on the map is struck
+    starfall_cooldown_frames = 7200  # wait before it can be cast again (2 minutes of play at normal speed)
+    starfall_timer = 0  # class defaults also cover wizards loaded from saves made before tier 5
+    starfall_cooldown = 0
 
     def __init__(self, position):
         super().__init__(position)
@@ -36,13 +48,25 @@ class Wizard(Tower):
         self.cloud_freq = 4
         self.attack_count = 0
         self.cloud_attack = False
-        self.upgrade_costs = [200, 600, 1400]  # [200]  4th level prob 1800 or 2000 -but for now less
+        self.upgrade_costs = [200, 600, 1400, 5500]
         self.beam_width = 6
         self.ghostsight = True
         self.max_attacks = 2
         self.max_cloud_attacks = 8
         self.cloud_type = 1
         self.upgrade_name = "Enchanter"
+        self.starfall_timer = 0
+        self.starfall_cooldown = 0
+        self.strikes = []  # (x, y, age) of each falling star being drawn
+
+    def __setstate__(self, state):
+        super().__setstate__(state)
+        # Wizards saved before tier 5 existed
+        if len(self.upgrade_costs) < 4:
+            self.upgrade_costs = self.upgrade_costs + [5500]
+        if self.level == 4:
+            self.upgrade_name = "Starcaller"
+        self.strikes = []
 
     def load_images(self):
         if self.level == 2:
@@ -51,6 +75,8 @@ class Wizard(Tower):
             self.image = wizard3_img
         elif self.level == 4:
             self.image = wizard4_img
+        elif self.level == 5:
+            self.image = wizard5_img
 
     def draw(self, window, enemies=None, active=False):
         """Dont rotate wizard"""
@@ -90,21 +116,38 @@ class Wizard(Tower):
             self.beam_width = 9
             self.max_attacks = 5
             self.max_cloud_attacks = 45
+            self.upgrade_name = "Starcaller"
+        if self.level == 5:
+            self.attack_speed = 4
+            self.damage = 4
+            self.range = 190
+            self.image = wizard5_img
+            self.cloud_freq = 6
+            self.cost += self.upgrade_costs[3]
+            self.beam_width = 10
+            self.max_attacks = 8
+            self.max_cloud_attacks = 80  # gold clouds hit half as many again
+            self.starfall_timer = 0
+            self.starfall_cooldown = 0
+            self.strikes = []
 
     def _is_cloud_attack(self):
         # The slow but elegant way
         if self.attack_count % self.cloud_freq == 0:
             self.cloud_attack = True
             self.cloud_type = 1
-            if self.level >= 4:
-                if self.attack_count % (2*self.cloud_freq) == 0:
-                    self.cloud_type = 2
+            cloud_number = self.attack_count // self.cloud_freq
+            if self.level >= 5 and cloud_number % 3 == 0:
+                self.cloud_type = 3  # gold: every third cloud
+            elif self.level >= 4 and cloud_number % 2 == 0:
+                self.cloud_type = 2  # cyan: every second cloud
         else:
             self.cloud_attack = False
         return self.cloud_attack
 
     def _is_multi_attack(self):
-        if self.attack_count % self.cloud_freq == 2:
+        # The Starcaller's bolts always fork to several enemies
+        if self.level >= 5 or self.attack_count % self.cloud_freq == 2:
             self.multi_attack = True
         else:
             self.multi_attack = False
@@ -116,6 +159,8 @@ class Wizard(Tower):
         elif cloud_type == 2:
             #return 63, 0, 255
             return 0, 255, 255
+        elif cloud_type == 3:
+            return 255, 200, 40
 
     def create_cloud(self, radius):
         c1, c2, c3 = self.get_color(self.cloud_type)
@@ -156,6 +201,68 @@ class Wizard(Tower):
             return (self.position[0]+15, self.position[1]-16)
         elif self.level == 4:
             return (self.position[0]-18, self.position[1]-21)
+        else:
+            return (self.position[0]-19, self.position[1]-20)
+
+    # Starfall
+    def starfall_ready(self):
+        return self.level >= 5 and self.starfall_timer == 0 and self.starfall_cooldown == 0
+
+    def start_starfall(self):
+        self.starfall_timer = self.__class__.starfall_frames
+        sounds.play('nighthawk')
+
+    def new_round(self):
+        # A starfall still falling when the round ends stops, and its wait starts
+        if self.starfall_timer > 0:
+            self.starfall_timer = 0
+            self.starfall_cooldown = self.__class__.starfall_cooldown_frames
+        self.strikes = []
+
+    def update(self, enemies, gmap):
+        score = 0
+        if self.level >= 5:
+            if self.starfall_timer > 0:
+                if self.starfall_timer % self.__class__.starfall_every == 0:
+                    struck = [enemy for enemy in enemies if enemy.health > 0 and not enemy.reached_end]
+                    for enemy in struck:
+                        score += enemy.take_damage(self.__class__.starfall_damage * enemy.size)
+                    # A new list each time, as round-start copies of the tower share the old one
+                    self.strikes = self.strikes + [(enemy.position[0], enemy.position[1], 0) for enemy in struck[:40]]
+                self.starfall_timer -= 1
+                if self.starfall_timer == 0:
+                    self.starfall_cooldown = self.__class__.starfall_cooldown_frames
+            elif self.starfall_cooldown > 0:
+                self.starfall_cooldown -= 1
+        self.total_score += score
+        hits, spawn = super().update(enemies, gmap)
+        return hits + score, spawn
+
+    def draw_over_enemies(self, window):
+        """The starfall: the sky lit gold, and stars streaking down onto each enemy struck"""
+        if self.starfall_timer > 0:
+            glow = pygame.Surface((700, 600), pygame.SRCALPHA)
+            glow.fill((255, 220, 120, 28 + 14 * ((self.starfall_timer // 6) % 2)))
+            window.blit(glow, (0, 0))
+            pygame.draw.circle(window, (255, 240, 180), self.get_staff_pos(), 9 + (self.starfall_timer // 3) % 4)
+            pygame.draw.circle(window, (255, 255, 255), self.get_staff_pos(), 5)
+        fall = 8  # frames a star takes to come down
+        for x, y, age in self.strikes:
+            if age < fall:
+                t = (age + 1) / fall
+                head = (x + 60 * (1 - t), y - 180 * (1 - t))
+                tail = (head[0] + 18, head[1] - 54)
+                pygame.draw.line(window, (255, 210, 90), tail, head, 4)
+                pygame.draw.line(window, (255, 255, 230), ((tail[0] + head[0]) / 2, (tail[1] + head[1]) / 2), head, 2)
+                pygame.draw.circle(window, (255, 255, 255), head, 4)
+            else:
+                k = age - fall  # burst where it lands
+                pygame.draw.circle(window, (255, 230, 140), (x, y), 6 + 3 * k, 2)
+                for i in range(5):
+                    a = i * 2 * math.pi / 5 + 0.3
+                    pygame.draw.line(window, (255, 255, 220), (x, y), (x + math.cos(a) * (4 + 3 * k), y + math.sin(a) * (4 + 3 * k)), 2)
+        if self.animating:
+            self.strikes = [(x, y, age + 1) for x, y, age in self.strikes if age < fall + 5]
 
     def attack_animate(self, window):
         staff_position = self.get_staff_pos()
@@ -190,7 +297,8 @@ class Wizard(Tower):
                 if self.in_range(enemy) and self.is_visible(enemy, gmap) and not enemy.reached_end:
                     tmp_target.append(enemy)
             if tmp_target:
-                self.target = self.create_sublist(tmp_target, self.max_cloud_attacks)
+                max_hit = self.max_cloud_attacks * 3 // 2 if self.cloud_type == 3 else self.max_cloud_attacks
+                self.target = self.create_sublist(tmp_target, max_hit)
 
             # why this - dont remember - not there for burger - could now set to None before
             # but why needed here and not for burger!
@@ -222,6 +330,8 @@ class Wizard(Tower):
                         multiplier = 1
                     if self.cloud_attack and self.cloud_type == 2:  # cyan cloud only, not the multi bolt after it
                         multiplier += 1
+                    elif self.cloud_attack and self.cloud_type == 3:  # gold cloud
+                        multiplier += 2
                     score += target.take_damage(self.damage * multiplier)
             else:
                 #For lev 4 special power attack against size 2/3 enemies.

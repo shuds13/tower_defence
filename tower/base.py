@@ -148,6 +148,10 @@ class Tower:
         """Called before each round starts."""
         pass
 
+    def draw_over_enemies(self, window):
+        """Effects drawn on top of the enemies (e.g. the Starcaller's starfall)"""
+        pass
+
     def card_picture(self):
         """Picture for the tower card; can be a larger version of the game image"""
         return card_versions.get(self.image, self.image)
