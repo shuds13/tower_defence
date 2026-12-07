@@ -625,10 +625,11 @@ def draw_inset_window(surface, window_info, player_money, game_level, map_crowne
     picture = tower.card_picture()
     visible = picture.subsurface(picture.get_bounding_rect(min_alpha=40))
     iw, ih = visible.get_size()
-    fit = min(100 / iw, 90 / ih)
+    max_width, max_height, raise_by = tower.card_fit()
+    fit = min(max_width / iw, max_height / ih)
     resize = pygame.transform.smoothscale if fit < 1 else pygame.transform.scale  # smooth only when shrinking
     tower_image = resize(visible, (round(iw * fit), round(ih * fit)))
-    image_rect = tower_image.get_rect(center=(x + width // 2, image_y_pos))
+    image_rect = tower_image.get_rect(center=(x + width // 2, image_y_pos - raise_by))
     surface.blit(tower_image, image_rect)
 
     # Level dots (filled up to the current level, gold for tier 5) followed by the level name

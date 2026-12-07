@@ -16,12 +16,13 @@ def sys_font(name, size, bold=False, italic=False):
     return pygame.font.SysFont(name, size, bold, italic)
 
 
-card_versions = {}  # in-game sprite: sharp copy of the same size, used for the tower card
+card_versions = {}  # in-game sprite: the full picture it was shrunk from, used for the tower card
 
 
 def sprite(image, size):
-    """Smoothly shrunk image for drawing in the game. A sharp copy is kept for the tower card,
-    where the picture is enlarged and smoothing would make it look blurry."""
+    """Smoothly shrunk image for drawing in the game. The full picture, stretched to the same shape,
+    is kept for the tower card, so the card is made from it rather than by enlarging the small one."""
     smooth = pygame.transform.smoothscale(image, size)
-    card_versions[smooth] = pygame.transform.scale(image, size)
+    width, height = image.get_size()
+    card_versions[smooth] = pygame.transform.smoothscale(image, (round(height * size[0] / size[1]), height))
     return smooth

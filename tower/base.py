@@ -163,6 +163,10 @@ class Tower:
         """Picture for the tower card; can be a larger version of the game image"""
         return card_versions.get(self.image, self.image)
 
+    def card_fit(self):
+        """Largest width and height of the tower card picture, and how far to raise it"""
+        return 100, 90, 0
+
     @classmethod
     def level_names(cls):
         """Name of each level (the upgrade that reached it); level 1 has none. Worked out once per tower type."""

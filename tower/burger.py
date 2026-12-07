@@ -35,7 +35,8 @@ class Burger(Tower):
     surge_timer = 0  # frames of surge left (class defaults also cover older saves)
     surge_cooldown = 0
     surge_mode = "auto"  # "auto" surges by itself; "manual" waits for the surge button
-    eye_offsets = ((-10, 3), (9, 4))  # eyes on the level 5 image (drawn at 90x90), from the centre
+    eye_offsets = ((-10, 3), (9, 4))  # eyes on the level 5 image (drawn at 90x90), from the centre of the image
+    king_raise = 10  # the level 5 image is drawn this much higher, so the burger (not the horns) sits on the spot
 
     def __init__(self, position):
         super().__init__(position)
@@ -210,19 +211,24 @@ class Burger(Tower):
 
     def _draw_red_eyes(self, window):
         for ox, oy in self.__class__.eye_offsets:
-            centre = (self.position[0] + ox, self.position[1] + oy)
+            centre = (self.position[0] + ox, self.position[1] - self.__class__.king_raise + oy)
             glow = pygame.Surface((24, 24), pygame.SRCALPHA)
             pygame.draw.circle(glow, (255, 0, 0, 110), (12, 12), 11)
             window.blit(glow, glow.get_rect(center=centre))
             pygame.draw.circle(window, (255, 40, 40), centre, 4)
             pygame.draw.circle(window, (255, 220, 200), centre, 1)
 
+    def card_fit(self):
+        # The Burger King's horns make his picture tall: let it be taller, so the burger is not shrunk
+        return (100, 106, 6) if self.level >= 5 else super().card_fit()
+
     def draw(self, window, enemies=None, active=False):
         """Dont rotate burger"""
         surging = self.level >= self.__class__.surge_level and self.surge_timer > 0
         if surging:
             self._draw_ring_of_fire(window)
-        new_rect = self.image.get_rect(center=self.image.get_rect(center=self.position).center)
+        raise_by = self.__class__.king_raise if self.level >= 5 else 0
+        new_rect = self.image.get_rect(center=(self.position[0], self.position[1] - raise_by))
         self.general_draw(window, self.image, new_rect)
         if surging and self.level >= 5:
             self._draw_red_eyes(window)
