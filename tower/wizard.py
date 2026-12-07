@@ -48,7 +48,7 @@ class Wizard(Tower):
     starfall_frames = 150  # how long the stars keep falling (60 frames is 1 second at normal speed)
     starfall_every = 5  # frames between strikes
     starfall_damage = 3  # per strike, times the enemy's size; every enemy on the map is struck
-    starfall_cooldown_frames = 3600  # wait before it can be cast again (1 minute at normal speed)
+    starfall_cooldown_frames = 3600 #300  # testing (real value 3600): wait before it can be cast again (60 frames is 1 second)
     starfall_timer = 0  # class defaults also cover wizards loaded from saves made before tier 5
     starfall_cooldown = 0
     sight_barriers = ()  # barriers last seen when targeting, to cut out of the orb
@@ -81,6 +81,8 @@ class Wizard(Tower):
         self.upgrade_costs = self.upgrade_costs[:3] + [6000]
         if self.level == 4:
             self.upgrade_name = "The Ancient"
+        if self.level >= 5:
+            self.damage = 2  # was 4 before tier 5 was toned down
         self.strikes = []
 
     def load_images(self):
@@ -134,7 +136,6 @@ class Wizard(Tower):
             self.upgrade_name = "The Ancient"
         if self.level == 5:
             self.attack_speed = 4
-            self.damage = 4
             self.range = 190
             self.image = wizard5_img
             self.cloud_freq = 6
@@ -328,7 +329,8 @@ class Wizard(Tower):
             if type(self.target) is list:
                 for target in self.target:
                     # pygame.draw.line(window, (255,0,255), staff_position, target.position, self.beam_width)
-                    self.draw_lightning(window, staff_position, target.position, 3, (255,0,255))
+                    gold = self.level >= 5 and target.size > 1  # extra damage on big enemies
+                    self.draw_lightning(window, staff_position, target.position, 3, (255, 192, 0) if gold else (255,0,255))
             else:
                 # pygame.draw.line(window, (255,0,255), staff_position, self.target.position, self.beam_width)
                 # testing lightning strike animation instead of straight line
@@ -376,7 +378,9 @@ class Wizard(Tower):
             self.attack_count += 1
             if type(self.target) is list:
                 for target in self.target:
-                    if target.size >=3:
+                    if self.level >= 5 and not self.cloud_attack:
+                        multiplier = target.size  # The Ancient's forked bolts hit big enemies harder, like tier 4's single bolt
+                    elif target.size >=3:
                         multiplier = 2
                     else:
                         multiplier = 1
