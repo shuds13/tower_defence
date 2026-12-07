@@ -47,7 +47,20 @@ def draw_sight(window, centre, radius, barriers, color, light_alpha=35, shadow_a
     surf = pygame.Surface((size, size), pygame.SRCALPHA)
     pygame.draw.circle(surf, (*color[:3], light_alpha), (radius + 1, radius + 1), radius)
 
-    shadow = (0, 0, 0, shadow_alpha)
+    shade_hidden(surf, centre, radius, barriers, (ox, oy), (0, 0, 0, shadow_alpha))
+
+    # Trim the shadows to the circle
+    mask = pygame.Surface((size, size), pygame.SRCALPHA)
+    pygame.draw.circle(mask, (255, 255, 255, 255), (radius + 1, radius + 1), radius)
+    surf.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+    window.blit(surf, (ox, oy))
+
+
+def shade_hidden(surf, centre, radius, barriers, offset, shade):
+    """Paint the parts of a range circle hidden behind barriers in shade (a transparent shade cuts
+    them out). offset is the window position of surf. May paint past the circle's edge."""
+    cx, cy = centre
+    ox, oy = offset
     far = 2 * radius
     for rect in barriers:
         r = pygame.Rect(rect)
@@ -75,14 +88,8 @@ def draw_sight(window, centre, radius, barriers, color, light_alpha=35, shadow_a
             a = start + ang * k / steps
             points.append((cx + far * math.cos(a) - ox, cy + far * math.sin(a) - oy))
         points.append((corners[j][0] - ox, corners[j][1] - oy))
-        pygame.draw.polygon(surf, shadow, points)
-        pygame.draw.rect(surf, shadow, r.move(-ox, -oy))
-
-    # Trim the shadows to the circle
-    mask = pygame.Surface((size, size), pygame.SRCALPHA)
-    pygame.draw.circle(mask, (255, 255, 255, 255), (radius + 1, radius + 1), radius)
-    surf.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
-    window.blit(surf, (ox, oy))
+        pygame.draw.polygon(surf, shade, points)
+        pygame.draw.rect(surf, shade, r.move(-ox, -oy))
 
 
 class Tower:
@@ -148,9 +155,17 @@ class Tower:
         """Called before each round starts."""
         pass
 
+    def draw_over_enemies(self, window):
+        """Effects drawn on top of the enemies (e.g. the tier 5 wizard's starfall)"""
+        pass
+
     def card_picture(self):
         """Picture for the tower card; can be a larger version of the game image"""
         return card_versions.get(self.image, self.image)
+
+    def card_fit(self):
+        """Largest width and height of the tower card picture, and how far to raise it"""
+        return 100, 90, 0
 
     @classmethod
     def level_names(cls):

@@ -2,7 +2,7 @@ import pygame
 import levels
 from assets import load_image, sys_font
 import sounds
-from tower import Tower, tower_types, burger5_img, draw_sight
+from tower import Tower, tower_types, burger5_img, wizard5_img, draw_sight
 
 cross_img = load_image('images/cross.png')
 cross_img = pygame.transform.scale(cross_img, (50, 50))
@@ -109,6 +109,33 @@ def draw_surge_button(surface, burger, inset):
         done = 1 - burger.surge_cooldown / burger.__class__.surge_cooldown_frames
         fill = int(size * done)
         pygame.draw.rect(surface, (200, 120, 60), (x, y + size - fill, size, fill))
+    surface.blit(icon, icon.get_rect(center=rect.center))
+    return rect
+
+
+def draw_starfall_button(surface, wizard, inset, slot=0):
+    """Starfall button, bottom left of the map beside any Burger King button (moved right if the
+    tower box is open there). Shows ready, falling or the long wait before it can be cast again."""
+    size = 50
+    x, y = 10 + slot * (size + 12), 540
+    if inset['active'] and inset['x'] == inset['xl']:
+        x = inset['x'] + inset['width'] + 10 + slot * (size + 12)
+    rect = pygame.Rect(x, y, size, size)
+    icon = pygame.transform.smoothscale(wizard5_img, (38, 46))
+    if wizard.starfall_timer > 0:
+        border, background = (255, 240, 160), (255, 225, 120)  # stars falling
+    elif wizard.starfall_cooldown > 0:
+        border, background = (60, 60, 60), (150, 150, 150)  # waiting
+        icon = pygame.transform.grayscale(icon)
+    else:
+        border, background = (255, 215, 0), hover_color((40, 30, 90), rect)  # ready
+    draw_border(surface, x, y, size, size, 3, border)
+    pygame.draw.rect(surface, background, rect)
+    if wizard.starfall_cooldown > 0:
+        # Fill rises as the wait runs down
+        done = 1 - wizard.starfall_cooldown / wizard.__class__.starfall_cooldown_frames
+        fill = int(size * done)
+        pygame.draw.rect(surface, (210, 180, 90), (x, y + size - fill, size, fill))
     surface.blit(icon, icon.get_rect(center=rect.center))
     return rect
 
@@ -598,10 +625,11 @@ def draw_inset_window(surface, window_info, player_money, game_level, map_crowne
     picture = tower.card_picture()
     visible = picture.subsurface(picture.get_bounding_rect(min_alpha=40))
     iw, ih = visible.get_size()
-    fit = min(100 / iw, 90 / ih)
+    max_width, max_height, raise_by = tower.card_fit()
+    fit = min(max_width / iw, max_height / ih)
     resize = pygame.transform.smoothscale if fit < 1 else pygame.transform.scale  # smooth only when shrinking
     tower_image = resize(visible, (round(iw * fit), round(ih * fit)))
-    image_rect = tower_image.get_rect(center=(x + width // 2, image_y_pos))
+    image_rect = tower_image.get_rect(center=(x + width // 2, image_y_pos - raise_by))
     surface.blit(tower_image, image_rect)
 
     # Level dots (filled up to the current level, gold for tier 5) followed by the level name
