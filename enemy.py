@@ -119,7 +119,7 @@ class Enemy:
 
     def glue_reset(self):
         self.slow_factor = 1
-        self.glued = 0  # hits left before the glue wears off
+        self.glued = 0  # drops in size left before the glue wears off
         self.glue_timer = 0  # frames left before the glue wears off
         self.glue_color = None
         self.toxic_glued = False
@@ -252,7 +252,7 @@ class Enemy:
         self.speed = self.base_speed
 
     def glue_hit(self):
-        # Each hit taken uses up one layer of glue
+        # Each drop in size uses up one layer of glue
         if self.glued > 0:
             self.glued -= 1
             if self.glued <= 0:
@@ -269,7 +269,6 @@ class Enemy:
         score = min(self.health, damage)  # Make sure don't score more than remaining health
         self.health -= damage
         self.value -= damage
-        self.glue_hit()
         if self.fortified and self.fort_health > 0:
             self.fort_health -= damage
             sounds.play(self.coat_sound)
@@ -321,6 +320,7 @@ class Enemy2(Enemy):
             self.value = 1
             if self.glued > 0:
                 self.speed *= self.slow_factor
+                self.glue_hit()  # dropping a size uses up a layer of glue
         return val
 
 
@@ -341,6 +341,7 @@ class Enemy3(Enemy2):
             self.value = 2
             if self.glued > 0:
                 self.speed *= self.slow_factor
+                self.glue_hit()  # dropping a size uses up a layer of glue
         return val
 
 
@@ -361,6 +362,7 @@ class Enemy4(Enemy3):
             self.value = 3
             if self.glued > 0:
                 self.speed *= self.slow_factor
+                self.glue_hit()  # dropping a size uses up a layer of glue
         return val
 
 
@@ -381,6 +383,7 @@ class Enemy5(Enemy4):
             self.value = 4
             if self.glued > 0:
                 self.speed *= self.slow_factor
+                self.glue_hit()  # dropping a size uses up a layer of glue
         return val
 
 
@@ -402,6 +405,7 @@ class Enemy6(Enemy5):
             self.value = 5
             if self.glued > 0:
                 self.speed *= self.slow_factor
+                self.glue_hit()  # dropping a size uses up a layer of glue
         return val
 
 
@@ -475,7 +479,6 @@ class Ghost(Enemy):
         score = min(self.health, damage)
         self.health -= damage
         self.value -= damage
-        self.glue_hit()
         sounds.play('blop')
         if self.health <= 0:
             self.reached_end = True
@@ -538,7 +541,6 @@ class Troll(Enemy):
         score = min(self.health, damage)
         self.health -= damage
         self.value -= damage
-        self.glue_hit()
         sounds.play('blop')
         if self.health <= 0:
             self.reached_end = True
@@ -638,7 +640,6 @@ class KingBlob(Enemy):
         score = min(self.health, damage)
         self.health -= damage
         self.value -= damage
-        self.glue_hit()
         sounds.play('blop')
         if self.health <= 0:
             sounds.play('pop')
