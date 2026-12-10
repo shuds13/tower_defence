@@ -82,7 +82,7 @@ class Wizard(Tower):
         if self.level == 4:
             self.upgrade_name = "The Ancient"
         if self.level >= 5:
-            self.damage = 2  # was 4 before tier 5 was toned down
+            self.damage = 3  # tier 5 damage has changed since saving (was 4, then 2)
         self.strikes = []
 
     def load_images(self):
@@ -136,6 +136,7 @@ class Wizard(Tower):
             self.upgrade_name = "The Ancient"
         if self.level == 5:
             self.attack_speed = 4
+            self.damage = 3
             self.range = 190
             self.image = wizard5_img
             self.cloud_freq = 6
@@ -329,7 +330,7 @@ class Wizard(Tower):
             if type(self.target) is list:
                 for target in self.target:
                     # pygame.draw.line(window, (255,0,255), staff_position, target.position, self.beam_width)
-                    gold = self.level >= 5 and target.size > 1  # extra damage on big enemies
+                    gold = self.level >= 5 and target.size >= 3  # extra damage on the biggest enemies
                     self.draw_lightning(window, staff_position, target.position, 3, (255, 192, 0) if gold else (255,0,255))
             else:
                 # pygame.draw.line(window, (255,0,255), staff_position, self.target.position, self.beam_width)
@@ -379,7 +380,7 @@ class Wizard(Tower):
             if type(self.target) is list:
                 for target in self.target:
                     if self.level >= 5 and not self.cloud_attack:
-                        multiplier = target.size  # The Ancient's forked bolts hit big enemies harder, like tier 4's single bolt
+                        multiplier = target.size if target.size >= 3 else 1  # The Ancient's forked bolts hit the biggest enemies harder
                     elif target.size >=3:
                         multiplier = 2
                     else:
