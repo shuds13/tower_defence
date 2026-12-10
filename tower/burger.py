@@ -41,7 +41,7 @@ class Burger(Tower):
     def __init__(self, position):
         super().__init__(position)
         self.range =  Burger.range
-        self.attack_speed = 60
+        self.attack_speed = 55
         self.damage = 1
         self.cost = Burger.price
         #self.image = Burger.image  # all of these can be done in base class: self.thing = self.__class__.thing
@@ -65,7 +65,7 @@ class Burger(Tower):
     def level_up(self):
         self.level +=1
         if self.level == 2:
-            self.attack_speed = 45  # lower is better currently
+            self.attack_speed = 40
             self.range =  70
             self.image = burger2_img
             self.max_attacks = 6
@@ -126,7 +126,6 @@ class Burger(Tower):
     def attack(self):
         score = 0
         if self.target and self.attack_timer <= 0:
-            # If using IF this could be in generic one
             self.attack_count += 1
             if type(self.target) is list:
                 for target in self.target:
@@ -145,9 +144,9 @@ class Burger(Tower):
                 #print('single', multiplier)
                 score = self.target.take_damage(self.damage * multiplier)
             self.reset_attack_timer()
-            self.is_attacking = True  # Set to True when attacking
+            self.is_attacking = True
         else:
-            self.is_attacking = False  # Set to False otherwise
+            self.is_attacking = False
         return score, False
 
     def new_round(self):

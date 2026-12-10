@@ -286,7 +286,6 @@ class CannonBall(Tower):
     def attack(self):
         score = 0
         if self.target and self.attack_timer <= 0:
-            # If using IF this could be in generic one
             self.attack_count += 1
             if type(self.target) is list:
                 for target in self.target:
@@ -299,7 +298,7 @@ class CannonBall(Tower):
                 multiplier = self.target.size  # Do more damage to big enemies to simulate multiple projectiles hitting
                 score = self.target.take_damage(self.damage * multiplier)
             self.reset_attack_timer()
-            self.is_attacking = True  # Set to True when attacking
+            self.is_attacking = True
         else:
-            self.is_attacking = False  # Set to False otherwise
+            self.is_attacking = False
         return score, False

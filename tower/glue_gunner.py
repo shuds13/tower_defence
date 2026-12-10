@@ -298,7 +298,7 @@ class GlueGunner(Tower):
                     target.toxic_timer = self.toxic_time
                     target.toxic_time = self.toxic_time  # do another pass on this - very tired - dont want to set two values here.
             self.reset_attack_timer()
-            self.is_attacking = True  # Set to True when attacking
+            self.is_attacking = True
         else:
-            self.is_attacking = False  # Set to False otherwise
+            self.is_attacking = False
         return score, False

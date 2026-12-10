@@ -56,7 +56,7 @@ class Wizard(Tower):
     def __init__(self, position):
         super().__init__(position)
         self.range =  Wizard.range
-        self.attack_speed = 50  # made a bit faster - but maybe reduce cloud freq.
+        self.attack_speed = 45
         self.damage = 2
         self.cost = Wizard.price
         self.image = Wizard.image
@@ -104,7 +104,7 @@ class Wizard(Tower):
     def level_up(self):
         self.level +=1
         if self.level == 2:
-            self.attack_speed = 30  # lower is better currently
+            self.attack_speed = 30
             self.range =  130
             self.image = wizard2_img
             self.cloud_freq = 5  # ironially i think this needs to be less as attack speed is faster
@@ -375,7 +375,6 @@ class Wizard(Tower):
     def attack(self):
         score = 0
         if self.target and self.attack_timer <= 0:
-            # If using IF this could be in generic one
             self.attack_count += 1
             if type(self.target) is list:
                 for target in self.target:
@@ -407,7 +406,6 @@ class Wizard(Tower):
     def multi_attack(self):
         score = 0
         if self.target and self.attack_timer <= 0:
-            # If using IF this could be in generic one
             self.attack_count += 1
             if type(self.target) is list:
                 for target in self.target:
@@ -415,9 +413,9 @@ class Wizard(Tower):
             else:
                 score = self.target.take_damage(self.damage)
             self.reset_attack_timer()
-            self.is_attacking = True  # Set to True when attacking
+            self.is_attacking = True
         else:
-            self.is_attacking = False  # Set to False otherwise
+            self.is_attacking = False
         return score
 
     # Also could be generic to deal with lists - is this used for wizard - check.

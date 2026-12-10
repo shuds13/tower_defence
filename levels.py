@@ -634,7 +634,6 @@ class Level61(Level):
         self.phase_counts =    [40, 41,  60,  61,  100, 101, 130, 131, 150]
         self.enemy_types =     [5,  103, 103, 105, 105, 104, 104, 105, 105]
 
-# Troll army
 class Level62(Level):
     def __init__(self):
         Level.__init__(self)
