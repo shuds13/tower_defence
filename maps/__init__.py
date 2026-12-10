@@ -13,11 +13,13 @@ from .haunted import Haunted
 from .serpent import Serpent
 from .cave import Cave
 from .old_oak import OldOak
+from .cloisters import Cloisters
+from .deep_space import DeepSpace
 from .custom import CustomMap
 
 map_classes  = [PicnicPlace, Spiral, Staircase, Diamond, Valley, Square,
                 Village, Vase, Castle, Pentagram3, Distortion, DarkForest,
-                Tangle, Hermit, Suburbia, Isthmus, Creek, Catacombs, Serpent, Haunted, Cave, OldOak] #, AAA, BBB]
+                Tangle, Hermit, Suburbia, Isthmus, Creek, Catacombs, Serpent, Haunted, Cave, OldOak, Cloisters, DeepSpace] #, AAA, BBB]
 
 difficulty  = {1: "Easy", 2: "Medium", 3: "Hard", 4: "Expert"}
 
