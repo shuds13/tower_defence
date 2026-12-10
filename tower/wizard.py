@@ -380,7 +380,7 @@ class Wizard(Tower):
             if type(self.target) is list:
                 for target in self.target:
                     if self.level >= 5 and not self.cloud_attack:
-                        multiplier = target.size if target.size >= 3 else 1  # The Ancient's forked bolts hit the biggest enemies harder
+                        multiplier = target.size if target.size >= 3 else 1.5 if target.size == 2 else 1  # The Ancient's forked bolts hit big enemies harder
                     elif target.size >=3:
                         multiplier = 2
                     else:
@@ -389,7 +389,7 @@ class Wizard(Tower):
                         multiplier += 1
                     elif self.cloud_attack and self.cloud_type == 3:  # gold cloud
                         multiplier += 2
-                    score += target.take_damage(self.damage * multiplier)
+                    score += target.take_damage(int(self.damage * multiplier))  # whole numbers (size 2 is 1.5x)
             else:
                 #For lev 4 special power attack against size 2/3 enemies.
                 multiplier = 1
