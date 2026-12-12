@@ -316,8 +316,8 @@ while game.running:
                 # If user clicked on tower - open the info (inset) window
                 if not clicked_nav:
                     if show_tower_info(game.inset_window):
-                        # only if over inset
-                        if mouse_pos[0] < game.inset_window['width'] + 50 and mouse_pos[1] > game.inset_window['y'] - 50:
+                        # card on the other side from the tower, so it doesn't hide its range
+                        if game.inset_window['tower'].position[0] < (window_size[0] - side_panel_width) / 2:
                             game.inset_window['x'] = game.inset_window['xr']
                         else:
                             game.inset_window['x'] = game.inset_window['xl']
