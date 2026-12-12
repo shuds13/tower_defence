@@ -95,10 +95,10 @@ class GlueGunner(Tower):
             self.cost += self.upgrade_costs[1]
             self.slow_factor = [0.4, 0.6, 0.8]
             self.beam_width = 10
-            self.glue_layers = 4
+            self.glue_layers = 5
             # try colors - want to show up on green enemies
             self.glue_color = (124, 252, 0) # (15, 255, 80)
-            self.toxic_time = 150
+            self.toxic_time = 90
             self.max_toxic_big_reattacks = 1
             self.max_toxic_giant_reattacks = 2
             self.upgrade_name = "Toxic Storm"
@@ -113,8 +113,8 @@ class GlueGunner(Tower):
             self.beam_width = 12
             # try colors - want to show up on green enemies
             self.glue_color = (124, 252, 0) # (15, 255, 80)
-            self.toxic_time = 60 # 75
-            self.glue_layers = 6
+            self.toxic_time = 40 # 75
+            self.glue_layers = 8
             self.max_attacks = 6
             self.max_toxic_big_reattacks = 2  # Repeatedly attack same enemy - takes toxic damage for each
             self.max_toxic_giant_reattacks = 5

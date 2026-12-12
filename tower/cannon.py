@@ -113,7 +113,7 @@ class Cannon(Tower):
             self.glow_radius = 24 # 16
         if self.level == 5:
             self.image = cannon5_img
-            self.attack_speed = 18
+            self.attack_speed = 16
             self.range = 160
             self.cost += self.upgrade_costs[3]
             self.glow_radius = 28
