@@ -239,6 +239,16 @@ while game.running:
                     wizard.start_starfall()
                 continue
 
+            bag = gmap.money_bag_at(mouse_pos)
+            if bag and not game.game_over:
+                game.player_money += bag.value
+                game.total_money += bag.value
+                gmap.get_removables().remove(bag)
+                sounds.play('sell')
+                amount = sys_font(None, 36).render(f"+${bag.value}", True, (255, 226, 110))
+                vanishing.append([amount, amount.get_rect(center=bag.rect.center), vanish_frames])
+                continue
+
             gmap.background_mod(mouse_pos, window)
 
             #if game.game_over or restart_testing:
@@ -305,12 +315,13 @@ while game.running:
                     removables = gmap.get_removables()
                     if removables:  #unnecessary
                         for rem in removables:
-                            if rem.rect.collidepoint(mouse_pos):
+                            if rem.available and rem.rect.collidepoint(mouse_pos):
                                 name = removable_names.get(rem.img, "obstacle")
-                                if nav.remove_window(pygame.display, window, name, img_dict[rem.img], rem.price, game.player_money):
+                                if nav.remove_window(pygame.display, window, name, img_dict[rem.img], rem.price, game.player_money, rem.verb, rem.button):
                                     game.player_money -= rem.price
                                     gmap.remove(rem, pygame.display, window)
-                                    vanishing.append([img_dict[rem.img], pygame.Rect(rem.loc), vanish_frames])
+                                    if rem.fades:
+                                        vanishing.append([img_dict[rem.img], pygame.Rect(rem.loc), vanish_frames])
                                 break
 
                 # If user clicked on tower - open the info (inset) window
