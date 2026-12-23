@@ -1,7 +1,7 @@
 import math
 import pygame
 import sounds
-from assets import load_image
+from assets import load_image, sys_font
 
 
 lightmode_img = load_image('images/lightmode.png')
@@ -183,6 +183,9 @@ class Map():
     def set_removables(self, removables):
         pass
 
+    def money_bag_at(self, pos):
+        return next((rem for rem in self.get_removables() if isinstance(rem, MoneyBag) and rem.rect.collidepoint(pos)), None)
+
     def background_mod(self, pos, window):
         pass
 
@@ -203,9 +206,48 @@ class Map():
 
 
 class Removable():
+    # Wording of the remove window, and whether the picture fades out when bought
+    verb = "Clear"
+    button = "Remove"
+    fades = True
+    available = True  # whether it can be bought at the moment
+
     # TODO hmm if store img - will need to remove when pickle - or store image dictionary lookup.
     def __init__(self, location, price, img):
         self.loc = location
         self.price = price
         self.img = img
         self.rect = pygame.Rect(self.loc)
+
+
+def make_money_bag():
+    surf = pygame.Surface((32, 36), pygame.SRCALPHA)
+    for grow, color in ((0, (70, 46, 22)), (2, (190, 142, 78))):
+        pygame.draw.ellipse(surf, color, (grow, 10 + grow, 32 - 2 * grow, 26 - 2 * grow))
+        pygame.draw.polygon(surf, color, [(8 + grow, 1 + grow), (24 - grow, 1 + grow), (20, 14), (12, 14)])
+    pygame.draw.line(surf, (120, 40, 30), (10, 11), (22, 11), 3)  # tie
+    return surf
+
+
+img_dict["money_bag_img"] = make_money_bag()
+
+
+class MoneyBag(Removable):
+    """Money lying on the map, picked up with a click. Kept with the removables, so restarting a round puts it back"""
+    available = False  # not something to buy
+
+    def __init__(self, centre, value, level):
+        rect = pygame.Rect(0, 0, 32, 36)
+        rect.center = centre
+        super().__init__(tuple(rect), 0, "money_bag_img")
+        self.value = value
+        self.level = level  # when it appeared
+
+    def draw(self, window):
+        window.blit(img_dict[self.img], self.loc)
+        dollar = sys_font(None, 24).render("$", True, (60, 38, 16))
+        window.blit(dollar, dollar.get_rect(center=(self.rect.centerx, self.rect.top + 20)))
+        text = sys_font(None, 18).render(f"${self.value}", True, (255, 226, 110))
+        tag = text.get_rect(midbottom=(self.rect.centerx, self.rect.bottom + 3))
+        pygame.draw.rect(window, (30, 28, 48), tag.inflate(4, 2), border_radius=3)
+        window.blit(text, tag)

@@ -402,8 +402,8 @@ def are_you_sure(display, surface, msg, enabled=True, prompt="Are you sure?", co
         display.flip()
 
 
-def remove_window(display, surface, name, image, price, money):
-    """Ask whether to pay to clear an obstacle. Returns True if the player chose to remove it."""
+def remove_window(display, surface, name, image, price, money, verb="Clear", button_text="Remove"):
+    """Ask whether to pay to clear an obstacle (or e.g. lower a drawbridge). Returns True if the player chose to."""
     # Dim the game behind the window
     shade = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
     shade.fill((0, 0, 0, 140))
@@ -415,7 +415,7 @@ def remove_window(display, surface, name, image, price, money):
     pygame.draw.rect(surface, (196, 180, 84), panel, 3, border_radius=14)
 
     affordable = money >= price
-    title = sys_font('Arial', 24, bold=True).render(f"Clear the {name}?" if affordable else f"Can't clear the {name}", True, (255, 255, 255))
+    title = sys_font('Arial', 24, bold=True).render(f"{verb} the {name}?" if affordable else f"Can't {verb.lower()} the {name}", True, (255, 255, 255))
     surface.blit(title, title.get_rect(midtop=(panel.centerx, y + 14)))
 
     # Picture of the obstacle, fitted into a box keeping its shape
@@ -439,7 +439,7 @@ def remove_window(display, surface, name, image, price, money):
 
     def draw_buttons():
         if affordable:
-            return (button("Remove", pygame.Rect(x + 45, y + 222, 120, 46), (0, 150, 60)),
+            return (button(button_text, pygame.Rect(x + 45, y + 222, 120, 46), (0, 150, 60)),
                     button("Cancel", pygame.Rect(x + 185, y + 222, 120, 46), (90, 90, 110)))
         return None, button("OK", pygame.Rect(panel.centerx - 60, y + 228, 120, 46), (90, 90, 110))
 
