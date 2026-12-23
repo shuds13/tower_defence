@@ -26,6 +26,7 @@ def find_surface_attributes(obj, parent_name=""):
 
 class Game():
     extended_complete = False  # class default also covers games saved before this existed
+    unlimited_restarts = False  # set in play.py
     crown_popup = False  # showing the crown achieved box after the crown level
 
     def __init__(self, initial_money, initial_level, initial_lives, init_last_round_restarts,
@@ -158,10 +159,13 @@ class Game():
             self.path_id = 0
         self.shown_hint = False
 
+    def restarts_left(self):
+        return self.unlimited_restarts or self.last_round_restarts > 0
+
     def failed_map(self, gmap, account):
         # Update to only remove save if last round restarts are exhausted.
         self.failed = True
-        if self.last_round_restarts <= 0:
+        if not self.restarts_left():
             account.failed_map(gmap)
         find_surface_attributes(self)
         try:

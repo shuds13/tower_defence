@@ -34,6 +34,7 @@ initial_money = 150
 initial_level = 1
 print_total_money = False
 init_last_round_restarts = 5
+unlimited_restarts = True  # False limits each game to the number above (either way, an ace needs none used)
 restart_testing = False
 unlock_tier5 = False  # testing: tier 5 upgrades without the map's crown (default False)
 
@@ -76,6 +77,8 @@ except Exception:
     account = load_profile("default.pkl")
 
 test_setup = []  # Empty list means no setup.
+
+Game.unlimited_restarts = unlimited_restarts
 
 # test_setup = [(1,(360,300),4), (3, (400,300), 1)]
 

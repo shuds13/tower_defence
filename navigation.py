@@ -61,11 +61,15 @@ def play_button(window, window_size):
     return replay_button, maps_button
 
 
+def restart_label(game):
+    return "Restart round" if game.unlimited_restarts else f"Restart round ({game.last_round_restarts})"
+
+
 def draw_restart_button(surface, game, pos):
     """Restart round button centred at pos, or None if no restarts are left"""
-    if game.last_round_restarts <= 0:
+    if not game.restarts_left():
         return None
-    text = f"Restart round ({game.last_round_restarts})"
+    text = restart_label(game)
     return draw_button(surface, text, (pos[0] - 105, pos[1] - 22), (210, 44), (210, 125, 45), 28)
 
 
@@ -269,11 +273,11 @@ def draw_game_options(display, surface, game, x, y, width, height):
     font_title = sys_font('Arial', 24, bold=True)  # Choose a font and size
 
     # Should this count during the round?
-    if game.active and game.last_round_restarts > 0:
+    if game.active and game.restarts_left():
         restart_color = (210, 125, 45)
         can_restart = True
-        restart_text = "Restart round (" + str(game.last_round_restarts) + ")"
-    elif game.last_round_restarts <= 0:
+        restart_text = restart_label(game)
+    elif not game.restarts_left():
         restart_color = (100, 100, 100)
         can_restart = False
         restart_text = "No more restarts"
