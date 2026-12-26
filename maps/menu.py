@@ -2,6 +2,7 @@ import time
 from functools import lru_cache, partial
 import pygame
 import navigation as nav
+import touch
 from assets import load_image, sys_font
 from accounts import new_profile, profile_menu
 from .custom import CustomMap, load_custom_maps
@@ -226,7 +227,7 @@ def more_window(display, surface, window_size):
             if event.type == pygame.QUIT:
                 pygame.event.post(event)  # the map menu closes the game
                 return None
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            if touch.is_back(event):
                 return None
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if back_rect.collidepoint(event.pos):
@@ -301,7 +302,7 @@ def map_window(display, surface, window_size, account=None):
             eleft = False
             eright = False
             mouse_pos = None
-            if event.type == pygame.QUIT:
+            if event.type == pygame.QUIT or touch.on and touch.is_back(event):
                 noclicks = False
                 return None, None
             elif event.type == pygame.KEYDOWN:

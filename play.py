@@ -7,12 +7,13 @@ os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = '1'
 import pygame
 import sys
 import random
+import touch
 
 # Create the window before the game modules load their images, so the images are converted for fast drawing
 pygame.init()
 pygame.display.set_caption("Tower Defense Game")
 window_size = (900, 600)
-window = pygame.display.set_mode(window_size)
+window = touch.open_window(window_size)
 
 from enemy import Enemy
 from tower import Tower, tower_types, Totem, CannonBall, Burger, Wizard, draw_sight
@@ -52,8 +53,9 @@ side_panel_width = 200
 side_panel_height = window_size[1]  # same as the game window height
 side_panel_rect = pygame.Rect(window_size[0] - side_panel_width, 0, side_panel_width, side_panel_height)
 
-icon = pygame.image.load('images/icon.ico') #pygame.Surface()
-pygame.display.set_icon(icon)
+if not touch.android:
+    icon = pygame.image.load('images/icon.ico') #pygame.Surface()
+    pygame.display.set_icon(icon)
 
 inset_window = {
     'active': False,
@@ -153,6 +155,10 @@ opts_restart = False
 
 alert_message = ""
 alert_timer = 0
+
+aiming = False  # touch screen: a finger is holding a tower over the map, placed when it lifts
+aim_pos = None  # where that tower was last drawn
+pressed_at = 0
 # restart_timer = 20000
 
 clean_cycle_needed = True
@@ -197,6 +203,25 @@ def show_tower_info(inset_window):
             return True
     return False
 
+def place_tower(pos):
+    """Put down the chosen tower, or say why not"""
+    global alert_message, alert_timer
+    if place.is_valid_position(game.current_tower_type, pos, paths, game.towers, options_button, gmap):
+        if game.player_money >= game.current_tower_type.price:
+            newtower = game.current_tower_type(position=pos)
+            game.towers.append(newtower)
+            if isinstance(newtower, Totem):
+                game.totems.append(newtower)
+            sounds.play('place')
+            game.player_money -= game.current_tower_type.price
+            game.current_tower_type = None  # This deselects tower when put down (could be option)
+        else:
+            alert_message = "Not enough money!"
+            alert_timer = 120  # Display message for 2 seconds (assuming 60 FPS)
+    else:
+        alert_message = "Cant place here"
+        alert_timer = 120  # Display message for 2 seconds (assuming 60 FPS)
+
 game.set_money_per_hit()
 
 # Game loop
@@ -206,8 +231,21 @@ while game.running:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             game.running = False
+        elif event.type == pygame.APP_WILLENTERBACKGROUND:  # switched to another app
+            paused = game.active
+            aiming = False
+        elif touch.on and touch.is_back(event):
+            game.current_tower_type = None
+            game.inset_window['active'] = False
+        elif event.type == pygame.MOUSEBUTTONUP and aiming:
+            aiming = False
+            if game.current_tower_type is not None and event.pos[0] < side_panel_rect.x:
+                place_tower(aim_pos or touch.aim(event.pos, pressed_at))
         elif event.type == pygame.MOUSEBUTTONDOWN:
-            mouse_pos = pygame.mouse.get_pos()
+            mouse_pos = event.pos if touch.on else pygame.mouse.get_pos()
+            aiming = False
+            aim_pos = None
+            pressed_at = pygame.time.get_ticks()
 
             # Crown achieved box: only its buttons respond while it is showing
             if game.crown_popup:
@@ -303,6 +341,7 @@ while game.running:
                 new_type = select_tower_type(tower_types)
                 if new_type is not None:
                     game.current_tower_type = tower_types[new_type]
+                    aiming = touch.on  # can be dragged straight onto the map
                     continue
 
             if game.current_tower_type is None:
@@ -338,23 +377,10 @@ while game.running:
                         upgrade_button, sell_button, target_button = nav.draw_inset_window(window, game.inset_window, game.player_money, game.level_num, tier5_unlocked(account, gmap), game.towers, gmap.barriers())
 
             # Place a tower
+            elif touch.on:
+                aiming = True  # placed when the finger lifts
             else:
-            #elif game.current_tower_type is not None:
-                if place.is_valid_position(game.current_tower_type, mouse_pos, paths, game.towers, options_button, gmap):
-                    if game.player_money >= game.current_tower_type.price:
-                        newtower = game.current_tower_type(position=mouse_pos)
-                        game.towers.append(newtower)
-                        if isinstance(newtower, Totem):
-                            game.totems.append(newtower)
-                        sounds.play('place')
-                        game.player_money -= game.current_tower_type.price
-                        game.current_tower_type = None  # This deselects tower when put down (could be option)
-                    else:
-                        alert_message = "Not enough money!"
-                        alert_timer = 120  # Display message for 2 seconds (assuming 60 FPS)
-                else:
-                    alert_message = "Cant place here"
-                    alert_timer = 120  # Display message for 2 seconds (assuming 60 FPS)
+                place_tower(mouse_pos)
 
     # prevent flash of level when close from map screen
     if not game.running:
@@ -579,8 +605,10 @@ while game.running:
     projectiles = [p for p in projectiles if p.active]
 
 
-    if game.current_tower_type is not None:
+    if game.current_tower_type is not None and (aiming or not touch.on):
         mouse_x, mouse_y = pygame.mouse.get_pos()
+        if touch.on:
+            aim_pos = mouse_x, mouse_y = touch.aim((mouse_x, mouse_y), pressed_at)
 
         use_ghost_image = True
         if use_ghost_image:

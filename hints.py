@@ -1,4 +1,5 @@
 import pygame
+from assets import sys_font
 import textwrap
 
 r1 = "Click on towers on the right, and click on the map to place."
@@ -57,7 +58,7 @@ def generate_hint(window, round_num, inset):
     hint = hints.get(round_num)
     if hint is None:
         return
-    font = pygame.font.SysFont('Arial', 20)
+    font = sys_font('Arial', 20)
     # Move to allow for inset window if on right
     box_left = 240
     if inset['active']:

@@ -2,6 +2,7 @@ import pygame
 import levels
 from assets import load_image, sys_font
 import sounds
+import touch
 from tower import Tower, tower_types, burger5_img, wizard5_img, draw_sight
 
 cross_img = load_image('images/cross.png')
@@ -22,8 +23,8 @@ frames_per_second = 60
 # frames_per_second = 30 # testing
 
 def is_hovered(rect):
-    """True if the mouse is over this rect"""
-    return rect is not None and rect.collidepoint(pygame.mouse.get_pos())
+    """True if the mouse is over this rect (never on a touch screen, where it stays at the last tap)"""
+    return not touch.on and rect is not None and rect.collidepoint(pygame.mouse.get_pos())
 
 
 def hover_color(color, rect):
@@ -336,6 +337,9 @@ def draw_options_window(display, surface, options_button, game):
             if event.type == pygame.QUIT:   # what to do here
                 not_done = False
                 return None
+            elif touch.on and touch.is_back(event):
+                not_done = False
+                break
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 mouse_pos = pygame.mouse.get_pos()
                 if done_button.collidepoint(mouse_pos) or options_button.collidepoint(mouse_pos):
@@ -401,8 +405,8 @@ def are_you_sure(display, surface, msg, enabled=True, prompt="Are you sure?", co
                     return True
                 elif no_button.collidepoint(mouse_pos):
                     return False
-                #elif event.key == pygame.K_ESCAPE:
-                    #return False
+            elif touch.on and touch.is_back(event):
+                return False
         display.flip()
 
 
@@ -453,7 +457,7 @@ def remove_window(display, surface, name, image, price, money, verb="Clear", but
             if event.type == pygame.QUIT:
                 pygame.event.post(event)  # let the main loop close the game
                 return False
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            if touch.is_back(event):
                 return False
             if event.type == pygame.MOUSEBUTTONDOWN:
                 mouse_pos = pygame.mouse.get_pos()

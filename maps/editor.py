@@ -3,12 +3,14 @@ import copy
 import math
 import pygame
 import navigation as nav
+import touch
 from assets import sys_font
 from .custom import CustomMap, AREA, themes, thickness_range, new_map_data, save_custom_map, delete_custom_map, load_custom_maps, normalise
 from .tidy import smooth_out, mirror
 
 SNAP = 15  # points this close to an edge snap onto it
-GRAB = 10  # how close a click must be to grab a point
+GRAB = 22 if touch.on else 10  # how close a click must be to grab a point
+HOLD = 600  # ms holding a point still to remove it, on a touch screen
 difficulty_names = {1: "Easy", 2: "Medium", 3: "Hard", 4: "Expert"}
 
 
@@ -49,6 +51,9 @@ def draw_path(surface, data):
 
 def ask_name(display, surface, name, taken):
     """Text box for the map name. Returns the name, or None if cancelled."""
+    if touch.on:
+        return touch.ask_text(surface, "Map name", name,
+                              lambda text: (None, "That name is already used") if text.lower() in taken else (text, ""))
     font = sys_font(None, 36)
     small = sys_font(None, 26)
     error = ""
@@ -100,7 +105,7 @@ def pick_map(display, surface):
         panel = pygame.Rect(20, 20, AREA[0] - 40, AREA[1] - 40)
         pygame.draw.rect(surface, (0, 0, 0), panel.inflate(6, 6))
         pygame.draw.rect(surface, (235, 235, 225), panel)
-        surface.blit(font.render("Load a map (Esc to cancel)", True, (0, 0, 0)), (panel.x + 20, panel.y + 15))
+        surface.blit(font.render("Load a map (tap outside to cancel)" if touch.on else "Load a map (Esc to cancel)", True, (0, 0, 0)), (panel.x + 20, panel.y + 15))
         if not saved:
             surface.blit(font.render("No saved maps yet", True, (0, 0, 0)), (panel.x + 20, panel.y + 60))
         rects = []
@@ -117,9 +122,11 @@ def pick_map(display, surface):
             if event.type == pygame.QUIT:
                 pygame.event.post(event)
                 return None
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            if touch.is_back(event):
                 return None
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if touch.on and not panel.collidepoint(event.pos):
+                    return None
                 if more and more.collidepoint(event.pos):
                     page = (page + 1) % npages
                 for rect, d in rects:
@@ -131,6 +138,7 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
     """Edit a map (a new one if data is None). Returns the last map saved, or None."""
     all_names = {n.lower() for n in taken_names}
     dragging = None
+    held = None  # touch screen: (time, position) of a finger holding a point still
     confirm = None  # an action (delete, or leaving with unsaved changes) waiting for a second click
     message, message_timer = "", 0
 
@@ -245,7 +253,7 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
         if not any(len(path) >= 2 for path in paths):
             for k, line in enumerate(["Click to add points, from the start of the path to the end.",
                                       "Drag a point to move it. Click on the path to add a point there.",
-                                      "Right-click a point to remove it. Start and end at an edge."]):
+                                      ("Hold a point still" if touch.on else "Right-click a point") + " to remove it. Start and end at an edge."]):
                 area.blit(font.render(line, True, text_color), (20, 20 + 24 * k))
         elif len(paths) > 1 and not points:
             area.blit(font.render(f"Path {active + 1}: click to add its points", True, text_color), (20, 20))
@@ -276,6 +284,7 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
                     k, i = point_at(pos)
                     if k is not None:
                         select(k)
+                        held = (pygame.time.get_ticks(), pos) if touch.on else None
                     else:
                         points = paths[active]
                         # On the line between two points: add a point there, otherwise add one at the end
@@ -370,6 +379,13 @@ def map_maker(display, surface, window_size, data=None, taken_names=()):
                                 message = ""
                         message_timer = 240
             elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
-                dragging = None
+                dragging = held = None
             elif event.type == pygame.MOUSEMOTION and dragging is not None:
+                if held and math.dist(event.pos, held[1]) <= 8:
+                    continue
+                held = None
                 paths[active][dragging] = snap(event.pos)
+
+        if held and pygame.time.get_ticks() - held[0] >= HOLD:
+            paths[active].pop(dragging)
+            dragging = held = None

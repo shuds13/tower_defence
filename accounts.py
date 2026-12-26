@@ -1,11 +1,14 @@
 import glob
 import pygame
 import maps
+import touch
 import pickle
 from pathlib import Path
 import os
 
 def new_profile(screen):
+    if touch.on:
+        return touch.ask_text(screen, "New profile name", "", save_profile)
     screen_width, screen_height = 600, 150
     pygame.display.set_caption("Create New Profile")
     font = pygame.font.Font(None, 40)
@@ -88,12 +91,17 @@ def profile_menu(screen):
     # Main loop
     running = True
     selected_profile = None
+    back_rect = None
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
+            elif touch.on and touch.is_back(event):
+                return None
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 mouse_x, mouse_y = event.pos
+                if back_rect and back_rect.collidepoint(event.pos):
+                    return None
                 for i, profile in enumerate(profiles):
                     if profile['rect'].collidepoint(mouse_x, mouse_y):
                         selected_profile = load_profile(profile_files[i])
@@ -111,8 +119,14 @@ def profile_menu(screen):
             text_surface = font.render(os.path.splitext(filename)[0], True, (0, 0, 0))
             text_rect = text_surface.get_rect(topleft=(20, y))
             screen.blit(text_surface, text_rect)
+            if touch.on:  # the whole row can be tapped
+                text_rect = pygame.Rect(10, y - 8, 600, 40)
             profiles.append({'filename': filename, 'rect': text_rect})
             y += 40
+        if touch.on:
+            back_rect = pygame.draw.rect(screen, (90, 90, 110), (700, 510, 170, 60), border_radius=8)
+            back_text = font.render("Back", True, (255, 255, 255))
+            screen.blit(back_text, back_text.get_rect(center=back_rect.center))
         pygame.display.flip()
     return selected_profile
 

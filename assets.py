@@ -1,5 +1,6 @@
 import functools
 import pygame
+import touch
 
 
 def load_image(path):
@@ -13,6 +14,8 @@ def load_image(path):
 @functools.lru_cache(maxsize=None)
 def sys_font(name, size, bold=False, italic=False):
     """pygame.font.SysFont, created once per name and size instead of every frame."""
+    if touch.on:  # Android has no list of system fonts: use pygame's own, about as wide as the named ones
+        return pygame.font.Font(None, round(size * 1.35) if name else size)
     return pygame.font.SysFont(name, size, bold, italic)
 
 
