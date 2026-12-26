@@ -203,6 +203,53 @@ def show_tower_info(inset_window):
             return True
     return False
 
+def draw_scene(surface):
+    """Everything under the towers: the map, side panel and paths. Returns the tower buttons and the options button."""
+    surface.fill(gmap.background_color)  # Clear screen
+    gmap.paint_features(surface)
+
+    # Cleared obstacles fade out while swelling slightly
+    for image, rect, frames_left in vanishing:
+        done = 1 - frames_left / vanish_frames
+        size = (round(rect.width * (1 + 0.3 * done)), round(rect.height * (1 + 0.3 * done)))
+        faded = pygame.transform.smoothscale(image, size)
+        faded.set_alpha(round(255 * frames_left / vanish_frames))
+        surface.blit(faded, faded.get_rect(center=rect.center))
+
+    buttons = nav.draw_side_panel(surface, side_panel_rect, game.current_tower_type), nav.draw_options_cog(surface)
+
+    # Draw the paths - try drawing before towers how does it look
+    surface.set_clip(pygame.Rect(0, 0, side_panel_rect.x, window_size[1]))  # path ends stay off the side panel
+    for path in (paths if not gmap.round_joints else []):
+        for i in range(len(path) - 1):
+            pygame.draw.line(surface, (path_color), path[i], path[i+1], path_thickness)
+    if gmap.round_joints:  # curved paths: circles packed along the path give an even width with no notches
+        for point in gmap.round_path_points():
+            pygame.draw.circle(surface, path_color, point, path_thickness / 2)
+    surface.set_clip(None)
+    gmap.paint_over_path(surface)
+    return buttons
+
+scene_picture = None  # draw_scene's picture, kept while nothing in it changes
+scene_shows = None  # what it was drawn from
+scene_buttons = None
+
+def blit_scene(surface):
+    """draw_scene, reusing the last picture if it would look the same"""
+    global scene_picture, scene_shows, scene_buttons
+    shows = (gmap, game.level_num, gmap.background_color, game.current_tower_type,
+             [list(path) for path in paths], [(rem, dict(vars(rem))) for rem in gmap.get_removables()])
+    if shows != scene_shows:
+        if scene_picture is None:
+            scene_picture = pygame.Surface(window_size).convert()
+        scene_buttons = draw_scene(scene_picture)
+        scene_shows = shows
+    surface.blit(scene_picture, (0, 0))
+    return scene_buttons
+
+pacer = touch.Pacer()
+unseen = pygame.Surface((1, 1)).convert()
+
 def place_tower(pos):
     """Put down the chosen tower, or say why not"""
     global alert_message, alert_timer
@@ -491,38 +538,24 @@ while game.running:
 
 
     # Render game state ------------------------------------------------------
-    window.fill(gmap.background_color)  # Clear screen
-    gmap.paint_features(window)
-
-    # Cleared obstacles fade out while swelling slightly
+    # On a touch screen, drawing is skipped for some frames when the game falls behind. What is drawn then goes
+    # to a tiny surface that is never shown, so everything that changes as it is drawn carries on as normal.
+    showing = not touch.on or pacer.show(can_skip=stepping)
+    canvas = window if showing else unseen
+    if not showing:
+        pass
+    elif touch.on and not vanishing:
+        tower_option_rects, options_button = blit_scene(window)
+    else:
+        tower_option_rects, options_button = draw_scene(window)
     for item in vanishing:
-        image, rect, frames_left = item
-        done = 1 - frames_left / vanish_frames
-        size = (round(rect.width * (1 + 0.3 * done)), round(rect.height * (1 + 0.3 * done)))
-        faded = pygame.transform.smoothscale(image, size)
-        faded.set_alpha(round(255 * frames_left / vanish_frames))
-        window.blit(faded, faded.get_rect(center=rect.center))
         item[2] -= 1
     vanishing[:] = [item for item in vanishing if item[2] > 0]
 
-    tower_option_rects = nav.draw_side_panel(window, side_panel_rect, game.current_tower_type)
-    options_button = nav.draw_options_cog(window)
-
     if alert_timer > 0:
-        alert_text = font.render(alert_message, True, (255, 0, 0))  # Red color
-        window.blit(alert_text, (350, 10))
+        alert_text = sys_font(None, 36).render(alert_message, True, (255, 0, 0))  # Red color
+        canvas.blit(alert_text, (350, 10))
         alert_timer -= 1
-
-    # Draw the paths - try drawing before towers how does it look
-    window.set_clip(pygame.Rect(0, 0, side_panel_rect.x, window_size[1]))  # path ends stay off the side panel
-    for path in (paths if not gmap.round_joints else []):
-        for i in range(len(path) - 1):
-            pygame.draw.line(window, (path_color), path[i], path[i+1], path_thickness)
-    if gmap.round_joints:  # curved paths: circles packed along the path give an even width with no notches
-        for point in gmap.round_path_points():
-            pygame.draw.circle(window, path_color, point, path_thickness / 2)
-    window.set_clip(None)
-    gmap.paint_over_path(window)
 
     for tower in game.towers:
         if stepping and game.active:
@@ -530,18 +563,18 @@ while game.running:
             if spawn_proj:
                 projectile = tower.get_projectile()
                 projectiles.append(projectile)
-            tower.draw(window, game.enemies, game.active)
+            tower.draw(canvas, game.enemies, game.active)
             if hits >= 0:
                 game.process_hits(hits)
         else:
-            tower.draw(window, game.enemies, game.active)
+            tower.draw(canvas, game.enemies, game.active)
         tower.highlight = False
 
     if stepping and game.active:
         # projecitles will be game.projecitles of course
         for projectile in projectiles:
             # not spawning from projectiles right now - could be used for richochet/cluster bombs...
-            hits, _ = projectile.update(game.enemies, gmap, window)
+            hits, _ = projectile.update(game.enemies, gmap, canvas)
             game.process_hits(hits)
 
     if stepping and game.active:
@@ -564,24 +597,24 @@ while game.running:
     else:
         lives_text = font.render(f"Lives: {game.lives}", True, gmap.font_color)
 
-    window.blit(lives_text, (10, 10))
+    canvas.blit(lives_text, (10, 10))
 
     # In your game loop, within the rendering section
     font = sys_font(None, 36)
     money_text = font.render(f"Money: ${int(game.player_money)}", True, gmap.font_color)
-    window.blit(money_text, (10, 50))  # Adjust position as needed
+    canvas.blit(money_text, (10, 50))  # Adjust position as needed
 
     font = sys_font(None, 36)
     lives_text = font.render(f"Level: {game.level_num}", True, gmap.font_color)
-    window.blit(lives_text, (200, 10))
+    canvas.blit(lives_text, (200, 10))
 
     # Draw enemies
     for enemy in game.enemies:
-        enemy.draw(window)
+        enemy.draw(canvas)
 
     if game.active: # see if this condition prevents lurking projectiles
         for projectile in projectiles:
-            projectile.draw(window) # testing
+            projectile.draw(canvas) # testing
 
 
     # Draw tower attacks
@@ -592,20 +625,20 @@ while game.running:
     if keep_animate or game.active:
         for tower in game.towers:
             if tower.viz_persist:
-                tower.show_viz_persist(window)
+                tower.show_viz_persist(canvas)
             if tower.is_attacking and tower.target:
-                tower.attack_animate(window)
+                tower.attack_animate(canvas)
         for projectile in projectiles:
-            projectile.attack_animate(window)
-    window.set_clip(pygame.Rect(0, 0, side_panel_rect.x, window_size[1]))  # effects stay off the side panel
+            projectile.attack_animate(canvas)
+    canvas.set_clip(pygame.Rect(0, 0, side_panel_rect.x, window_size[1]))  # effects stay off the side panel
     for tower in game.towers:
-        tower.draw_over_enemies(window)
-    window.set_clip(None)
+        tower.draw_over_enemies(canvas)
+    canvas.set_clip(None)
 
     projectiles = [p for p in projectiles if p.active]
 
 
-    if game.current_tower_type is not None and (aiming or not touch.on):
+    if game.current_tower_type is not None and showing and (aiming or not touch.on):
         mouse_x, mouse_y = pygame.mouse.get_pos()
         if touch.on:
             aim_pos = mouse_x, mouse_y = touch.aim((mouse_x, mouse_y), pressed_at)
@@ -624,7 +657,7 @@ while game.running:
         # Show ghost image if not in side panel (-10 just for aesthetic reasons)
         if mouse_x < (window_size[0] - side_panel_width - 10):
             ghost_tower_rect = ghost_tower_image.get_rect(center=(mouse_x, mouse_y))
-            window.blit(ghost_tower_image, ghost_tower_rect.topleft)
+            canvas.blit(ghost_tower_image, ghost_tower_rect.topleft)
 
             range_color = (255,0,0)
             if place.is_valid_position(game.current_tower_type, (mouse_x, mouse_y), paths, game.towers, options_button, gmap):
@@ -633,7 +666,7 @@ while game.running:
                 else:
                     range_color = (255, 165, 0)  # orange
 
-            #pygame.draw.circle(window, range_color, (mouse_x, mouse_y), game.current_tower_type.range, 1)  # Range
+            #pygame.draw.circle(canvas, range_color, (mouse_x, mouse_y), game.current_tower_type.range, 1)  # Range
 
             show_range = game.current_tower_type.range
             if game.current_tower_type.name == "Totem":
@@ -656,50 +689,52 @@ while game.running:
                             my_totem = totem
                             show_range = (game.current_tower_type.range * totem.range_boost)
 
-            draw_sight(window, (mouse_x, mouse_y), show_range, gmap.barriers(), range_color)
-            pygame.draw.circle(window, range_color, (mouse_x, mouse_y), show_range, 1)
+            draw_sight(canvas, (mouse_x, mouse_y), show_range, gmap.barriers(), range_color)
+            pygame.draw.circle(canvas, range_color, (mouse_x, mouse_y), show_range, 1)
 
 
     if not game.active and not game.shown_hint:
-        hint_button = hints.generate_hint(window, game.level_num, game.inset_window)
+        hint_button = hints.generate_hint(canvas, game.level_num, game.inset_window)
 
     if game.inset_window['active']:
         update_inset_totems(game.inset_window)
-    inset_buttons = nav.draw_inset_window(window, game.inset_window, game.player_money, game.level_num, tier5_unlocked(account, gmap), game.towers, gmap.barriers())
+    inset_buttons = None
+    if showing:
+        inset_buttons = nav.draw_inset_window(window, game.inset_window, game.player_money, game.level_num, tier5_unlocked(account, gmap), game.towers, gmap.barriers())
     if inset_buttons is not None:
         # Keep click areas current (e.g. an option line appears after an upgrade)
         upgrade_button, sell_button, target_button = inset_buttons
 
     # Manual surge button (only during a round, so it does not clash with the hint box)
     burger = manual_surge_burger()
-    surge_button = nav.draw_surge_button(window, burger, game.inset_window) if burger is not None and game.active else None
+    surge_button = nav.draw_surge_button(canvas, burger, game.inset_window) if burger is not None and game.active else None
     wizard = starcaller()
-    starfall_button = nav.draw_starfall_button(window, wizard, game.inset_window, slot=1 if surge_button else 0) if wizard is not None and game.active else None
+    starfall_button = nav.draw_starfall_button(canvas, wizard, game.inset_window, slot=1 if surge_button else 0) if wizard is not None and game.active else None
 
     if game.crown_popup:
-        crown_continue_button, crown_maps_button = nav.draw_crown_window(window, game.aced)
+        crown_continue_button, crown_maps_button = nav.draw_crown_window(canvas, game.aced)
 
     if game.game_over:  # Game over condition
         font = sys_font(None, 72)
 
         round_lost_box = not game.map_complete and not game.displayed_game_over
         if game.map_complete and not game.displayed_game_over:
-            close_game_over = nav.draw_map_complete_window(window, game.aced, game.extended_complete)
+            close_game_over = nav.draw_map_complete_window(canvas, game.aced, game.extended_complete)
         elif not game.map_complete and not round_lost_box:
             game_over_text = font.render("Game Over", True, (255, 0, 0))
             text_rect = game_over_text.get_rect(center=((window_size[0] - 100) / 2, window_size[1] / 2 - 50))
-            window.blit(game_over_text, text_rect)
+            canvas.blit(game_over_text, text_rect)
 
         # TODO Buttons are not none after start - even if not drawn
         # click only looked for if game_over - you could reset button to None at that point!
         if round_lost_box:
-            restart_round_button, play_again_button, maps_button, close_game_over = nav.draw_round_lost_window(window, game)
+            restart_round_button, play_again_button, maps_button, close_game_over = nav.draw_round_lost_window(canvas, game)
         else:
             # Side panel buttons, once the box is closed
-            play_again_button, maps_button = nav.play_button(window, window_size)
+            play_again_button, maps_button = nav.play_button(canvas, window_size)
             restart_round_button = None
             if not game.map_complete:
-                restart_round_button = nav.draw_restart_button(window, game, (text_rect.centerx, text_rect.bottom + 35))
+                restart_round_button = nav.draw_restart_button(canvas, game, (text_rect.centerx, text_rect.bottom + 35))
         start_level_button = None
     else:
         round_lost_box = False
@@ -707,10 +742,14 @@ while game.running:
         play_again_button = None
         maps_button = None
         restart_round_button = None
-        start_level_button = nav.start_level_button(window, window_size, game.active and not paused)
+        start_level_button = nav.start_level_button(canvas, window_size, game.active and not paused)
 
-    pygame.display.flip()  # Update the full display Surface to the screen
-    clock.tick(nav.frames_per_second)  # Maintain 60 frames per second
+    if showing:
+        pygame.display.flip()  # Update the full display Surface to the screen
+    if touch.on:
+        pacer.wait(nav.frames_per_second)
+    else:
+        clock.tick(nav.frames_per_second)  # Maintain 60 frames per second
 
 # Pause for a few seconds to display the game over message
 #pygame.time.wait(200)

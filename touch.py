@@ -41,6 +41,35 @@ def aim(pos, pressed_at):
     return round(x), round(y - height * rise)
 
 
+class Pacer:
+    """Keeps the game to its speed: when it falls behind, some frames are not drawn"""
+    most_skipped = 4  # in a row
+
+    def __init__(self):
+        self.due = pygame.time.get_ticks()  # when this frame should have started
+        self.step = 0  # ms
+        self.skipped = 0
+
+    def show(self, can_skip):
+        """Whether to draw this frame"""
+        behind = pygame.time.get_ticks() - self.due > self.step
+        if can_skip and behind and self.skipped < self.most_skipped:
+            self.skipped += 1
+            return False
+        self.skipped = 0
+        return True
+
+    def wait(self, frames_per_second):
+        """Wait until the next frame is due"""
+        self.step = 1000 / frames_per_second
+        self.due += self.step
+        now = pygame.time.get_ticks()
+        if now < self.due:
+            pygame.time.wait(int(self.due - now))
+        elif now - self.due > 250:  # far behind, or back from a menu: do not rush to catch up
+            self.due = now
+
+
 def ask_text(surface, title, text, submit, max_length=20):
     """Type a name on a keyboard drawn on the screen. submit(text) returns (result, error message).
     Returns the result once there is no error, or None if cancelled."""
